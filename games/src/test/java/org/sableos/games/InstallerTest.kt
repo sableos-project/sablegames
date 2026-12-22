@@ -10,9 +10,9 @@ import org.junit.Test
 class InstallerTest {
     private val json =
         """
-        {"url":"x","tag_name":"v2.1.0","name":"Sable Games 2.1.0","assets":[
-        {"name":"sable-tartarus-2.1.0.apk","uploader":{"login":"a"},"browser_download_url":"https://github.com/sableos-project/sablegames/releases/download/v2.1.0/sable-tartarus-2.1.0.apk"},
-        {"name":"SHA256SUMS.txt","uploader":{"login":"a"},"browser_download_url":"https:\/\/github.com\/sableos-project\/sablegames\/releases\/download\/v2.1.0\/SHA256SUMS.txt"}
+        {"url":"x","tag_name":"v1.0.0","name":"Sable Games 1.0.0","assets":[
+        {"name":"sable-tartarus-1.0.0.apk","uploader":{"login":"a"},"browser_download_url":"https://github.com/sableos-project/sablegames/releases/download/v1.0.0/sable-tartarus-1.0.0.apk"},
+        {"name":"SHA256SUMS.txt","uploader":{"login":"a"},"browser_download_url":"https:\/\/github.com\/sableos-project\/sablegames\/releases\/download\/v1.0.0\/SHA256SUMS.txt"}
         ]}
         """.trimIndent()
 
@@ -20,9 +20,9 @@ class InstallerTest {
     fun readsAReleaseAndFindsTheApkAndTheSums() {
         val r = ReleaseFeed.parseRelease(json)
         assertNotNull(r)
-        assertEquals("2.1.0", r!!.version)
+        assertEquals("1.0.0", r!!.version)
         val app = InstallerCatalog.apps.first { it.id == "tartarus" }
-        assertEquals("sable-tartarus-2.1.0.apk", r.apkFor(app)?.name)
+        assertEquals("sable-tartarus-1.0.0.apk", r.apkFor(app)?.name)
         assertNull(r.apkFor(InstallerCatalog.apps.first { it.id == "sudoku" }))
         assertTrue(r.sums!!.url.endsWith("/SHA256SUMS.txt"))
     }
@@ -46,10 +46,10 @@ class InstallerTest {
 
     @Test
     fun comparesVersions() {
-        assertTrue(ReleaseFeed.isNewer("2.0.0", "2.1.0"))
+        assertTrue(ReleaseFeed.isNewer("1.0.0", "1.1.0"))
         assertTrue(ReleaseFeed.isNewer("1.9.9", "2.0.0"))
-        assertFalse(ReleaseFeed.isNewer("2.1.0", "2.1.0"))
-        assertFalse(ReleaseFeed.isNewer("2.1.0", "2.0.9"))
+        assertFalse(ReleaseFeed.isNewer("1.1.0", "1.1.0"))
+        assertFalse(ReleaseFeed.isNewer("1.1.0", "1.0.9"))
         assertFalse(ReleaseFeed.isNewer("dev", "2.0.0"))
     }
 
@@ -60,7 +60,7 @@ class InstallerTest {
         assertEquals(20, ids.size)
         // Every game is in exactly one group.
         assertEquals(ids.sorted(), InstallerCatalog.groups.flatMap { it.ids }.sorted())
-        assertTrue(InstallerCatalog.apps.all { it.packageName == "io.github.aimindseye.sablegames.${it.id}" })
+        assertTrue(InstallerCatalog.apps.all { it.packageName == "org.sableos.games.${it.id}" })
         assertEquals("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", InstallerModel.sha256(byteArrayOf()))
     }
 

@@ -367,6 +367,7 @@ internal fun MelonsScreen() {
                 }
             },
         hint = "Up and down aim, left and right set the power",
+        touchOnlyHint = "Drag on the board to aim and set the power; tap to fling.",
         actions =
             listOf(
                 GameAction(tab = true, label = if (paused) "Resume" else "Pause", key = "P", active = paused) {

@@ -110,6 +110,7 @@ internal fun GameFrame(
     status: String,
     hint: String,
     actions: List<GameAction>,
+    touchOnlyHint: String? = null,
     tallExtras: @Composable ColumnScope.() -> Unit = {},
     board: @Composable (side: Dp) -> Unit,
 ) {
@@ -176,7 +177,7 @@ internal fun GameFrame(
                             }
                         }
                         Text(
-                            if (profile.hasKeyboard) hint else touchHint(hint),
+                            if (profile.hasKeyboard) hint else touchOnlyHint ?: touchHint(hint),
                             color = colors.muted,
                             style = MaterialTheme.typography.bodySmall,
                         )

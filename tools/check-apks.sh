@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 # Checks each release APK under DIR (games/build/outputs/apk): one per app, with the app's
-# io.github.aimindseye.sablegames.* package name, and no Android permissions requested (the installer
+# org.sableos.games.* package name, and no Android permissions requested (the installer
 # alone may ask for INTERNET, REQUEST_INSTALL_PACKAGES and ACCESS_NETWORK_STATE, to download and install the games, and
 # Tartarus Breach and Grid Runner for VIBRATE).
 # With --signed (tools/build-release.sh), every APK must also be signed with the registered key: the
-# owner's TenSeven Launcher key, whose certificate is registered in the Android Developer Console.
+# owner's Sable Games release key, whose certificate is registered in the Android Developer Console.
 # SABLEGAMES_EXPECTED_CERT overrides the expected certificate SHA-256.
 set -euo pipefail
 
 signed=no
-expected_cert="${SABLEGAMES_EXPECTED_CERT:-9b2047390e5aa77537b8e8875cdfd3c2c72d0a0715e172a7f77457fc4300f292}"
+expected_cert="${SABLEGAMES_EXPECTED_CERT:-7c586d5093db487f9fcd6e64660ea8fea02da430552beea6406c74bc92807521}"
 if [[ "${1:-}" == "--signed" ]]; then signed=yes; shift; fi
 dir="${1:?usage: tools/check-apks.sh [--signed] APK_DIR}"
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 aapt2="$(find "$sdk/build-tools" -maxdepth 2 -name aapt2 -type f 2>/dev/null | LC_ALL=C sort | tail -n1)"
 [[ -x "$aapt2" ]] || { echo "aapt2 not found under $sdk/build-tools"; exit 1; }
 
-# Each flavor's package is io.github.aimindseye.sablegames.<flavor>. Plain arrays only: macOS ships
+# Each flavor's package is org.sableos.games.<flavor>. Plain arrays only: macOS ships
 # bash 3.2, which has no associative arrays and no mapfile.
 flavors=(console sudoku minesweeper game2048 bricks snake blocks reversi solitaire mahjong words cards snakesladders ludo scaffold melons gravelgears tartarus gridrunner installer)
 apksigner="$(dirname "$aapt2")/apksigner"
@@ -30,7 +30,7 @@ for flavor in "${flavors[@]}"; do
     fi
     badging="$("$aapt2" dump badging "${apks[0]}")"
     package="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$badging")"
-    want="io.github.aimindseye.sablegames.$flavor"
+    want="org.sableos.games.$flavor"
     if [[ "$package" != "$want" ]]; then
         echo "FAIL $flavor: package $package, expected $want"; fail=1
     fi

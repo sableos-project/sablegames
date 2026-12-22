@@ -125,7 +125,7 @@ missed=()
 for row in "${table[@]}"; do
     IFS='|' read -r flavor name keys <<< "$row"
     wanted "$flavor" || continue
-    package="io.github.aimindseye.sablegames.$flavor"
+    package="org.sableos.games.$flavor"
     if ! "${adb_cmd[@]}" shell pm path "$package" >/dev/null 2>&1; then
         echo "skip $flavor: $package is not installed"; missed+=("$name.png (not installed)")
         continue

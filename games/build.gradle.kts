@@ -7,7 +7,7 @@ plugins {
 // The release version is a build input, not a constant: pass -PsablegamesVersion=1.0.1 (what
 // tools/build-release.sh does) or set SABLEGAMES_VERSION. Without either, local and CI builds use
 // the default below. versionCode is major * 100 + minor * 10 + patch, so 1.0.0 is 100 and 1.2.3 is 123.
-val sableVersionDefault = "2.0.0"
+val sableVersionDefault = "1.0.0"
 val sableVersionName: String = providers.gradleProperty("sablegamesVersion")
     .orElse(providers.environmentVariable("SABLEGAMES_VERSION"))
     .orElse(sableVersionDefault)
@@ -39,126 +39,126 @@ android {
     productFlavors {
         create("sudoku") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.sudoku"
+            applicationId = "org.sableos.games.sudoku"
             resValue("string", "app_name", "Sable Sudoku")
             buildConfigField("String", "SABLE_GAME", "\"sudoku\"")
         }
         create("minesweeper") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.minesweeper"
+            applicationId = "org.sableos.games.minesweeper"
             resValue("string", "app_name", "Sable Minesweeper")
             buildConfigField("String", "SABLE_GAME", "\"minesweeper\"")
         }
         create("game2048") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.game2048"
+            applicationId = "org.sableos.games.game2048"
             resValue("string", "app_name", "Sable 2048")
             buildConfigField("String", "SABLE_GAME", "\"2048\"")
         }
         create("bricks") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.bricks"
+            applicationId = "org.sableos.games.bricks"
             resValue("string", "app_name", "Sable Bricks")
             buildConfigField("String", "SABLE_GAME", "\"bricks\"")
         }
         create("snake") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.snake"
+            applicationId = "org.sableos.games.snake"
             resValue("string", "app_name", "Sable Snake")
             buildConfigField("String", "SABLE_GAME", "\"snake\"")
         }
         create("blocks") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.blocks"
+            applicationId = "org.sableos.games.blocks"
             resValue("string", "app_name", "Sable Blocks")
             buildConfigField("String", "SABLE_GAME", "\"blocks\"")
         }
         create("reversi") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.reversi"
+            applicationId = "org.sableos.games.reversi"
             resValue("string", "app_name", "Sable Reversi")
             buildConfigField("String", "SABLE_GAME", "\"reversi\"")
         }
         create("solitaire") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.solitaire"
+            applicationId = "org.sableos.games.solitaire"
             resValue("string", "app_name", "Sable Solitaire")
             buildConfigField("String", "SABLE_GAME", "\"solitaire\"")
         }
         create("mahjong") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.mahjong"
+            applicationId = "org.sableos.games.mahjong"
             resValue("string", "app_name", "Sable Mahjong")
             buildConfigField("String", "SABLE_GAME", "\"mahjong\"")
         }
         create("words") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.words"
+            applicationId = "org.sableos.games.words"
             resValue("string", "app_name", "Sable Words")
             buildConfigField("String", "SABLE_GAME", "\"words\"")
         }
         // Sable Card Games: ten Indian card games in one app, with a game menu.
         create("cards") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.cards"
+            applicationId = "org.sableos.games.cards"
             resValue("string", "app_name", "Sable Card Games")
             buildConfigField("String", "SABLE_GAME", "\"cards\"")
         }
         create("snakesladders") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.snakesladders"
+            applicationId = "org.sableos.games.snakesladders"
             resValue("string", "app_name", "Sable Snakes & Ladders")
             buildConfigField("String", "SABLE_GAME", "\"snakesladders\"")
         }
         create("ludo") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.ludo"
+            applicationId = "org.sableos.games.ludo"
             resValue("string", "app_name", "Sable Ludo")
             buildConfigField("String", "SABLE_GAME", "\"ludo\"")
         }
         create("scaffold") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.scaffold"
+            applicationId = "org.sableos.games.scaffold"
             resValue("string", "app_name", "Sable Scaffold")
             buildConfigField("String", "SABLE_GAME", "\"scaffold\"")
         }
         create("melons") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.melons"
+            applicationId = "org.sableos.games.melons"
             resValue("string", "app_name", "Bitter Melons")
             buildConfigField("String", "SABLE_GAME", "\"melons\"")
         }
         create("gravelgears") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.gravelgears"
+            applicationId = "org.sableos.games.gravelgears"
             resValue("string", "app_name", "Gravel & Gears")
             buildConfigField("String", "SABLE_GAME", "\"gravelgears\"")
         }
         // Hades: Tartarus Breach, a first-person arena roguelite for keyboard phones (its package name is new).
         create("tartarus") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.tartarus"
+            applicationId = "org.sableos.games.tartarus"
             resValue("string", "app_name", "Tartarus Breach")
             buildConfigField("String", "SABLE_GAME", "\"tartarus\"")
         }
         // Grid Runner: Overdrive, a top-down neon highway racer for keyboard phones (its package name is new).
         create("gridrunner") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.gridrunner"
+            applicationId = "org.sableos.games.gridrunner"
             resValue("string", "app_name", "Grid Runner")
             buildConfigField("String", "SABLE_GAME", "\"gridrunner\"")
         }
         // Sable Installer: picks the games to install and fetches each one's signed APK from the latest GitHub release.
         create("installer") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.installer"
+            applicationId = "org.sableos.games.installer"
             resValue("string", "app_name", "Sable Installer")
             buildConfigField("String", "SABLE_GAME", "\"installer\"")
         }
         // Sable Games Console: games written in Lua, added from a folder without rebuilding the app.
         create("console") {
             dimension = "game"
-            applicationId = "io.github.aimindseye.sablegames.console"
+            applicationId = "org.sableos.games.console"
             resValue("string", "app_name", "Sable Games Console")
             buildConfigField("String", "SABLE_GAME", "\"console\"")
         }

@@ -8,7 +8,7 @@
 # a release needs no edit to games/build.gradle.kts. Without it the script uses the Gradle default.
 # KEYSTORE and ALIAS are required: as arguments, or as $SABLEGAMES_KEYSTORE and $SABLEGAMES_KEY_ALIAS.
 # The repository names no keystore. Gradle builds unsigned release APKs, then apksigner signs each
-# one, as for TenSeven Launcher. The password is asked once and is never written to disk: it lives
+# one. The password is asked once and is never written to disk: it lives
 # only in this script's environment while apksigner runs. CI never gets the key.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
