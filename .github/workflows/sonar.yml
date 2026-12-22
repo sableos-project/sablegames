@@ -1,7 +1,7 @@
 name: SonarCloud
 
 # CI-based SonarQube Cloud analysis. It runs once the SONAR_TOKEN secret is set (create the
-# project aimindseye_sablegames in SonarQube Cloud and turn its Automatic Analysis off first).
+# project sableos-project_sablegames in SonarQube Cloud and turn its Automatic Analysis off first).
 # Documentation-only changes skip the analysis (security.yml still scans them).
 on:
   push:

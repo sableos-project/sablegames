@@ -1,8 +1,8 @@
 # Sable Games
 
-[![Build and test](https://github.com/aimindseye/sablegames/actions/workflows/android.yml/badge.svg)](https://github.com/aimindseye/sablegames/actions/workflows/android.yml)
-[![Security](https://github.com/aimindseye/sablegames/actions/workflows/security.yml/badge.svg)](https://github.com/aimindseye/sablegames/actions/workflows/security.yml)
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=aimindseye_sablegames&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=aimindseye_sablegames)
+[![Build and test](https://github.com/sableos-project/sablegames/actions/workflows/android.yml/badge.svg)](https://github.com/sableos-project/sablegames/actions/workflows/android.yml)
+[![Security](https://github.com/sableos-project/sablegames/actions/workflows/security.yml/badge.svg)](https://github.com/sableos-project/sablegames/actions/workflows/security.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=sableos-project_sablegames&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=sableos-project_sablegames)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Android 11+](https://img.shields.io/badge/Android-11%2B-3DDC84.svg)](docs/USER_GUIDE.md#install)
 [![Devices: Zinwa Q25, Unihertz Titan 2](https://img.shields.io/badge/Devices-Zinwa_Q25_%7C_Unihertz_Titan_2-black.svg)](docs/USER_GUIDE.md#your-phone)
@@ -51,7 +51,7 @@ Each game reads which phone it runs on and fits its keys to it: the Q25's trackp
 
 ## Install
 
-Download the APKs from [Releases](https://github.com/aimindseye/sablegames/releases) and open each one on the phone, or install them from a computer with `adb install <file>.apk`. Each release lists the SHA-256 of every APK in `SHA256SUMS.txt`.
+Download the APKs from [Releases](https://github.com/sableos-project/sablegames/releases) and open each one on the phone, or install them from a computer with `adb install <file>.apk`. Each release lists the SHA-256 of every APK in `SHA256SUMS.txt`.
 
 The games need Android 11 or later. They ask for no permissions (only the app-private one AndroidX adds for its own receivers): no internet, no storage, no location. The exceptions are the Sable Installer (Internet, installing apps and the network state, for its Wi-Fi only option) and Tartarus Breach and Grid Runner: Overdrive (vibration, which each can turn off). The console reads only the folder you pick when you add Lua games.
 

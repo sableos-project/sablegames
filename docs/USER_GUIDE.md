@@ -4,7 +4,7 @@ How to install and play Sable Games on a keyboard phone such as the Zinwa Q25. W
 
 ## Install
 
-Download the APKs you want from [Releases](https://github.com/aimindseye/sablegames/releases). On the phone, open each one and allow your file manager or browser to install apps when Android asks. From a computer, `adb install sable-sudoku-1.0.0.apk` does the same. `SHA256SUMS.txt` on the release page lists each file's SHA-256, so you can check a download with `sha256sum -c SHA256SUMS.txt`.
+Download the APKs you want from [Releases](https://github.com/sableos-project/sablegames/releases). On the phone, open each one and allow your file manager or browser to install apps when Android asks. From a computer, `adb install sable-sudoku-1.0.0.apk` does the same. `SHA256SUMS.txt` on the release page lists each file's SHA-256, so you can check a download with `sha256sum -c SHA256SUMS.txt`.
 
 The games need Android 11 or later and ask for no permissions, except vibration in Tartarus Breach and Grid Runner: Overdrive (each can turn it off) and what the Sable Installer needs to download and install. Each one is a separate app, so remove one from Settings > Apps like any other.
 

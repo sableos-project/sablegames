@@ -21,7 +21,7 @@ internal data class Release(
 
 /** Reading the two small pieces of text the installer fetches, without a JSON library. */
 internal object ReleaseFeed {
-    const val LATEST = "https://api.github.com/repos/aimindseye/sablegames/releases/latest"
+    const val LATEST = "https://api.github.com/repos/sableos-project/sablegames/releases/latest"
 
     private val tag = Regex(""""tag_name"\s*:\s*"([^"]+)"""")
     private val body = Regex(""""body"\s*:\s*"((?:[^"\\]|\\.)*)"""")

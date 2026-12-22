@@ -11,8 +11,8 @@ class InstallerTest {
     private val json =
         """
         {"url":"x","tag_name":"v2.1.0","name":"Sable Games 2.1.0","assets":[
-        {"name":"sable-tartarus-2.1.0.apk","uploader":{"login":"a"},"browser_download_url":"https://github.com/aimindseye/sablegames/releases/download/v2.1.0/sable-tartarus-2.1.0.apk"},
-        {"name":"SHA256SUMS.txt","uploader":{"login":"a"},"browser_download_url":"https:\/\/github.com\/aimindseye\/sablegames\/releases\/download\/v2.1.0\/SHA256SUMS.txt"}
+        {"name":"sable-tartarus-2.1.0.apk","uploader":{"login":"a"},"browser_download_url":"https://github.com/sableos-project/sablegames/releases/download/v2.1.0/sable-tartarus-2.1.0.apk"},
+        {"name":"SHA256SUMS.txt","uploader":{"login":"a"},"browser_download_url":"https:\/\/github.com\/sableos-project\/sablegames\/releases\/download\/v2.1.0\/SHA256SUMS.txt"}
         ]}
         """.trimIndent()
 
