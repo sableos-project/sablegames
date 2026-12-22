@@ -9,7 +9,7 @@
 
 Games for Android phones, with or without a keyboard. They are keyboard-first on BlackBerry-style phones (the Zinwa Q25, the Zinwa P26 and the Unihertz Titan 2, and any other phone with a hardware keyboard), where they play from the keys and the trackpad, and they play by touch on any other Android phone, at any screen size. They were first written for [SableOS](https://github.com/aimindseye/zinwaq25-sableos) and live here so they install on stock firmware too, with no SableOS and no Sable launcher.
 
-**Latest release: [3.0.0](docs/releases/v3.0.0.md)**: every app moves to the `org.sableos.games` package names and plays on touch phones as well as keyboard phones. Read the notes before updating.
+**First release: [1.0.0](docs/releases/v1.0.0.md)**: twenty apps that play on keyboard phones and on any other Android phone.
 
 ## The apps
 
@@ -78,7 +78,7 @@ A console game is a folder with a `game.toml` and one `.lua` script (and up to 3
 - [Writing a Lua game: tutorial](docs/GAMES_CONSOLE_TUTORIAL.md), including what a game can and can't do to the phone.
 - [Games Console reference](docs/GAMES_CONSOLE.md): every call a game can make.
 - [Releasing](docs/RELEASING.md): signing on your computer, publishing, and the package names.
-- [Release notes](docs/releases/): what changed in each version, from [1.0.0](docs/releases/v1.0.0.md) to the latest, [3.0.0](docs/releases/v3.0.0.md).
+- [Release notes](docs/releases/): what is in each release, starting with [1.0.0](docs/releases/v1.0.0.md).
 - [Phone checks](docs/PHONE_CHECKS.md): the checks run by hand on a phone.
 
 ## Build
