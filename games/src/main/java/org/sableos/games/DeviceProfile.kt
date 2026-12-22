@@ -23,12 +23,14 @@ internal enum class DeviceProfile(
     val letterMoves: Boolean,
     /** The keys that type 1-9 with Alt, used as plain digits where no letter has another meaning. */
     val letterDigits: Map<Int, Int>,
+    /** The phone has a hardware keyboard, so key hints and the thin keyboard-phone bar make sense. */
+    val hasKeyboard: Boolean = true,
 ) {
     Q25(letterMoves = false, letterDigits = Digits.Q25),
     Titan2(letterMoves = true, letterDigits = Digits.TITAN2),
     P26(letterMoves = true, letterDigits = Digits.Q25),
     KeyboardNoArrows(letterMoves = true, letterDigits = Digits.Q25),
-    Other(letterMoves = false, letterDigits = Digits.Q25),
+    Other(letterMoves = false, letterDigits = Digits.Q25, hasKeyboard = false),
     ;
 
     /** The name shown in Controls and How to play. */

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -67,7 +68,8 @@ internal object GameLayout {
     fun squareBoardSide(
         width: Dp,
         height: Dp,
-    ): Dp = min(height - Bar - Edge * 2, width - Edge * 2)
+        bar: Dp = Bar,
+    ): Dp = min(height - bar - Edge * 2, width - Edge * 2)
 
     /** The board's side in a tall window: the width, at most 72 % of the height. */
     fun tallBoardSide(
@@ -112,6 +114,7 @@ internal fun GameFrame(
     board: @Composable (side: Dp) -> Unit,
 ) {
     val shell = LocalGameShell.current
+    val profile = LocalDeviceProfile.current
     val colors = frameColors(shell)
     val tabs =
         if (shell == null) {
@@ -129,21 +132,25 @@ internal fun GameFrame(
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             val width = maxWidth
             val height = maxHeight
-            if (GameLayout.isSquare(width.value, height.value)) {
+            val display = DisplayProfile(width.value, height.value, touchFirst = !profile.hasKeyboard)
+            if (display.shape == ScreenShape.Square) {
                 Column(Modifier.fillMaxSize()) {
-                    TopBar(title, statusLabel, status, tabs, colors)
+                    TopBar(title, statusLabel, status, tabs, colors, display)
                     Box(Modifier.fillMaxSize().padding(GameLayout.Edge), contentAlignment = Alignment.Center) {
                         CompositionLocalProvider(LocalBoardWidth provides (width - GameLayout.Edge * 2)) {
-                            board(GameLayout.squareBoardSide(width, height))
+                            board(GameLayout.squareBoardSide(width, height, display.barDp.dp))
                         }
                     }
                 }
             } else {
-                Column(Modifier.fillMaxSize()) {
-                    TopBar(title, statusLabel, status, if (shell == null) emptyList() else tabs.takeLast(1), colors)
+                val column = display.contentMaxWidthDp.dp
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val barTabs = if (shell == null) emptyList() else tabs.takeLast(1)
+                    TopBar(title, statusLabel, status, barTabs, colors, display)
                     Column(
                         modifier =
                             Modifier
+                                .widthIn(max = column)
                                 .fillMaxSize()
                                 .verticalScroll(rememberScrollState())
                                 .padding(horizontal = SableSpacing.ScreenHorizontal, vertical = SableSpacing.Md),
@@ -151,7 +158,7 @@ internal fun GameFrame(
                     ) {
                         Text(subtitle, color = colors.muted, style = MaterialTheme.typography.bodyMedium)
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            board(GameLayout.tallBoardSide(width, height))
+                            board(GameLayout.tallBoardSide(min(width, column), height))
                         }
                         tallExtras()
                         val buttons = (if (shell == null) actions else tabs.dropLast(1) + actions.filterNot { it.tab })
@@ -168,7 +175,11 @@ internal fun GameFrame(
                                 )
                             }
                         }
-                        Text(hint, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            if (profile.hasKeyboard) hint else touchHint(hint),
+                            color = colors.muted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                 }
             }
@@ -184,12 +195,13 @@ private fun TopBar(
     status: String,
     tabs: List<GameAction>,
     colors: FrameColors,
+    display: DisplayProfile,
 ) {
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(GameLayout.Bar)
+                .height(display.barDp.dp)
                 .background(colors.bar)
                 .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -199,11 +211,11 @@ private fun TopBar(
             title.uppercase(),
             color = colors.accent,
             fontWeight = FontWeight.Bold,
-            fontSize = 12.sp,
+            fontSize = display.barTextSp.sp,
             letterSpacing = 1.sp,
             maxLines = 1,
         )
-        Text(status, color = colors.ink, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+        Text(status, color = colors.ink, fontWeight = FontWeight.Bold, fontSize = display.barTextSp.sp, maxLines = 1)
         Text(
             statusLabel,
             color = colors.muted,
@@ -212,7 +224,7 @@ private fun TopBar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        tabs.forEach { Tab(it, colors) }
+        tabs.forEach { Tab(it, colors, display) }
     }
 }
 
@@ -221,22 +233,35 @@ private fun TopBar(
 private fun Tab(
     action: GameAction,
     colors: FrameColors,
+    display: DisplayProfile,
 ) {
     Surface(
         onClick = action.onClick,
-        modifier = Modifier.height(18.dp),
+        modifier = Modifier.height(display.tabDp.dp),
         shape = RoundedCornerShape(5.dp),
         color = if (action.active) colors.accent else Color.Transparent,
         contentColor = if (action.active) colors.bar else colors.ink,
         border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.6f)),
     ) {
-        Box(Modifier.padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
+        val pad = if (display.bigTargets) 10.dp else 5.dp
+        Box(Modifier.padding(horizontal = pad), contentAlignment = Alignment.Center) {
             Text(
-                if (action.key.isEmpty()) action.label else "${action.label} ${action.key}",
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
+                if (action.key.isEmpty() || display.bigTargets) action.label else "${action.label} ${action.key}",
+                fontSize = if (display.bigTargets) 13.sp else 10.sp,
+                lineHeight = if (display.bigTargets) 16.sp else 12.sp,
                 maxLines = 1,
             )
         }
     }
 }
+
+/**
+ * The hint for a phone with no keyboard: a game's key hints name keys it hasn't got, so a hint is kept only
+ * when it already speaks of touch (tap, swipe, drag); otherwise a generic touch line stands in.
+ */
+internal fun touchHint(hint: String): String {
+    val touch = Regex("(?i)\\b(tap|swipe|drag|touch)").containsMatchIn(hint)
+    return if (touch) hint else TOUCH_HINT
+}
+
+internal const val TOUCH_HINT = "Tap or swipe the board to play; the buttons are under it."
