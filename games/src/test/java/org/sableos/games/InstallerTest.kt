@@ -46,10 +46,10 @@ class InstallerTest {
 
     @Test
     fun comparesVersions() {
-        assertTrue(ReleaseFeed.isNewer("2.0.0", "1.0.0"))
+        assertTrue(ReleaseFeed.isNewer("1.0.0", "1.1.0"))
         assertTrue(ReleaseFeed.isNewer("1.9.9", "2.0.0"))
-        assertFalse(ReleaseFeed.isNewer("1.0.0", "1.0.0"))
-        assertFalse(ReleaseFeed.isNewer("1.0.0", "2.0.9"))
+        assertFalse(ReleaseFeed.isNewer("1.1.0", "1.1.0"))
+        assertFalse(ReleaseFeed.isNewer("1.1.0", "1.0.9"))
         assertFalse(ReleaseFeed.isNewer("dev", "2.0.0"))
     }
 
