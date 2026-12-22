@@ -1,6 +1,6 @@
 # Writing games for Sable Games Console
 
-Sable Games Console (`io.github.aimindseye.sablegames.console`) runs games written in Lua, so a
+Sable Games Console (`org.sableos.games.console`) runs games written in Lua, so a
 game can be added to the phone without rebuilding the app. The idea comes from rustmix-wave's SD
 card Lua apps. This page is the reference for people writing a game. To learn by building one, start with the
 [tutorial](GAMES_CONSOLE_TUTORIAL.md), which also lists what a game can and can't do. How to play

@@ -9,25 +9,25 @@
 
     <!-- Package visibility: only the Sable apps, so it can show which are installed. -->
     <queries>
-        <package android:name="io.github.aimindseye.sablegames.console" />
-        <package android:name="io.github.aimindseye.sablegames.cards" />
-        <package android:name="io.github.aimindseye.sablegames.snakesladders" />
-        <package android:name="io.github.aimindseye.sablegames.ludo" />
-        <package android:name="io.github.aimindseye.sablegames.scaffold" />
-        <package android:name="io.github.aimindseye.sablegames.melons" />
-        <package android:name="io.github.aimindseye.sablegames.gravelgears" />
-        <package android:name="io.github.aimindseye.sablegames.tartarus" />
-        <package android:name="io.github.aimindseye.sablegames.sudoku" />
-        <package android:name="io.github.aimindseye.sablegames.minesweeper" />
-        <package android:name="io.github.aimindseye.sablegames.game2048" />
-        <package android:name="io.github.aimindseye.sablegames.bricks" />
-        <package android:name="io.github.aimindseye.sablegames.snake" />
-        <package android:name="io.github.aimindseye.sablegames.blocks" />
-        <package android:name="io.github.aimindseye.sablegames.reversi" />
-        <package android:name="io.github.aimindseye.sablegames.solitaire" />
-        <package android:name="io.github.aimindseye.sablegames.mahjong" />
-        <package android:name="io.github.aimindseye.sablegames.words" />
-        <package android:name="io.github.aimindseye.sablegames.installer" />
+        <package android:name="org.sableos.games.console" />
+        <package android:name="org.sableos.games.cards" />
+        <package android:name="org.sableos.games.snakesladders" />
+        <package android:name="org.sableos.games.ludo" />
+        <package android:name="org.sableos.games.scaffold" />
+        <package android:name="org.sableos.games.melons" />
+        <package android:name="org.sableos.games.gravelgears" />
+        <package android:name="org.sableos.games.tartarus" />
+        <package android:name="org.sableos.games.sudoku" />
+        <package android:name="org.sableos.games.minesweeper" />
+        <package android:name="org.sableos.games.game2048" />
+        <package android:name="org.sableos.games.bricks" />
+        <package android:name="org.sableos.games.snake" />
+        <package android:name="org.sableos.games.blocks" />
+        <package android:name="org.sableos.games.reversi" />
+        <package android:name="org.sableos.games.solitaire" />
+        <package android:name="org.sableos.games.mahjong" />
+        <package android:name="org.sableos.games.words" />
+        <package android:name="org.sableos.games.installer" />
     </queries>
 
     <application

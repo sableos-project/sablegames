@@ -9,7 +9,7 @@
 
 Games for Android phones, with or without a keyboard. They are keyboard-first on BlackBerry-style phones (the Zinwa Q25, the Zinwa P26 and the Unihertz Titan 2, and any other phone with a hardware keyboard), where they play from the keys and the trackpad, and they play by touch on any other Android phone, at any screen size. They were first written for [SableOS](https://github.com/aimindseye/zinwaq25-sableos) and live here so they install on stock firmware too, with no SableOS and no Sable launcher.
 
-**Latest release: [2.2.0](docs/releases/v2.2.0.md)**: twenty apps, including the new Grid Runner: Overdrive, a top-down highway runner on a neon grid.
+**Latest release: [3.0.0](docs/releases/v3.0.0.md)**: every app moves to the `org.sableos.games` package names and plays on touch phones as well as keyboard phones. Read the notes before updating.
 
 ## The apps
 
@@ -17,26 +17,26 @@ Each game is its own app, so you install only the ones you want.
 
 | App | Package | What it is |
 | --- | --- | --- |
-| Sable Games Console | `io.github.aimindseye.sablegames.console` | Plays games written as small Lua scripts, so new games can be added without a new build. Ships with eight tilt games |
-| Sable Card Games | `io.github.aimindseye.sablegames.cards` | Ten Indian card games in one app: Teen Patti (practice chips only), Indian Rummy, Mendicot, Callbreak, Judgement, 2-3-5, Bluff, Donkey, Gulam Choor and Filmi Rummy |
-| Sable Snakes & Ladders | `io.github.aimindseye.sablegames.snakesladders` | Two to four players, exact finish |
-| Sable Ludo | `io.github.aimindseye.sablegames.ludo` | Four colours: bring your tokens home |
-| Sable Scaffold | `io.github.aimindseye.sablegames.scaffold` | Climb the site, dodge rolling hazards, rescue Juno |
-| Bitter Melons | `io.github.aimindseye.sablegames.melons` | Fling angry melons from a slingshot and topple the AI Slop. Four worlds: 36 levels |
-| Gravel & Gears | `io.github.aimindseye.sablegames.gravelgears` | Nonstop downhill mountain biking: steer with the trackpad, keys or tilt, fire cards as moves, hit the gates, draft new cards. Day and Night Ride trails, three riders |
-| Tartarus Breach | `io.github.aimindseye.sablegames.tartarus` | First-person arena roguelite in the Underworld: fight down four Gates of Tartarus with four mythic artifacts, draft Olympian Boons between waves and seal each Gate by felling its Guardian. W A S D, J L and the trackpad (or touch) play it |
-| Grid Runner: Overdrive | `io.github.aimindseye.sablegames.gridrunner` | Top-down highway runner on a neon grid: change lanes nonstop, route the reactor between Thrust, Shield and Jammer, shake off police cruisers and drones, and swap cars every third gate. A D steer, W S surge and brake, J K L power (or touch). New in 2.2.0; its package name needs registering |
-| Sable Installer | `io.github.aimindseye.sablegames.installer` | Pick the games you want and it downloads, checks and installs them from the latest GitHub release. Needs Internet and "install unknown apps" |
-| Sable Sudoku | `io.github.aimindseye.sablegames.sudoku` | Fill the 9 x 9 grid |
-| Sable Minesweeper | `io.github.aimindseye.sablegames.minesweeper` | Clear the field without hitting a mine |
-| Sable 2048 | `io.github.aimindseye.sablegames.game2048` | Slide tiles to merge them up to 2048 |
-| Sable Bricks | `io.github.aimindseye.sablegames.bricks` | Break the wall with the ball |
-| Sable Snake | `io.github.aimindseye.sablegames.snake` | Eat to grow; don't hit a wall or yourself |
-| Sable Blocks | `io.github.aimindseye.sablegames.blocks` | Falling blocks: fill whole rows to clear them |
-| Sable Reversi | `io.github.aimindseye.sablegames.reversi` | Play dark against the phone |
-| Sable Solitaire | `io.github.aimindseye.sablegames.solitaire` | Klondike, one card at a time |
-| Sable Mahjong | `io.github.aimindseye.sablegames.mahjong` | Remove matching free tiles in pairs |
-| Sable Words | `io.github.aimindseye.sablegames.words` | Guess the five-letter word in six tries |
+| Sable Games Console | `org.sableos.games.console` | Plays games written as small Lua scripts, so new games can be added without a new build. Ships with eight tilt games |
+| Sable Card Games | `org.sableos.games.cards` | Ten Indian card games in one app: Teen Patti (practice chips only), Indian Rummy, Mendicot, Callbreak, Judgement, 2-3-5, Bluff, Donkey, Gulam Choor and Filmi Rummy |
+| Sable Snakes & Ladders | `org.sableos.games.snakesladders` | Two to four players, exact finish |
+| Sable Ludo | `org.sableos.games.ludo` | Four colours: bring your tokens home |
+| Sable Scaffold | `org.sableos.games.scaffold` | Climb the site, dodge rolling hazards, rescue Juno |
+| Bitter Melons | `org.sableos.games.melons` | Fling angry melons from a slingshot and topple the AI Slop. Four worlds: 36 levels |
+| Gravel & Gears | `org.sableos.games.gravelgears` | Nonstop downhill mountain biking: steer with the trackpad, keys or tilt, fire cards as moves, hit the gates, draft new cards. Day and Night Ride trails, three riders |
+| Tartarus Breach | `org.sableos.games.tartarus` | First-person arena roguelite in the Underworld: fight down four Gates of Tartarus with four mythic artifacts, draft Olympian Boons between waves and seal each Gate by felling its Guardian. W A S D, J L and the trackpad (or touch) play it |
+| Grid Runner: Overdrive | `org.sableos.games.gridrunner` | Top-down highway runner on a neon grid: change lanes nonstop, route the reactor between Thrust, Shield and Jammer, shake off police cruisers and drones, and swap cars every third gate. A D steer, W S surge and brake, J K L power (or touch). |
+| Sable Installer | `org.sableos.games.installer` | Pick the games you want and it downloads, checks and installs them from the latest GitHub release. Needs Internet and "install unknown apps" |
+| Sable Sudoku | `org.sableos.games.sudoku` | Fill the 9 x 9 grid |
+| Sable Minesweeper | `org.sableos.games.minesweeper` | Clear the field without hitting a mine |
+| Sable 2048 | `org.sableos.games.game2048` | Slide tiles to merge them up to 2048 |
+| Sable Bricks | `org.sableos.games.bricks` | Break the wall with the ball |
+| Sable Snake | `org.sableos.games.snake` | Eat to grow; don't hit a wall or yourself |
+| Sable Blocks | `org.sableos.games.blocks` | Falling blocks: fill whole rows to clear them |
+| Sable Reversi | `org.sableos.games.reversi` | Play dark against the phone |
+| Sable Solitaire | `org.sableos.games.solitaire` | Klondike, one card at a time |
+| Sable Mahjong | `org.sableos.games.mahjong` | Remove matching free tiles in pairs |
+| Sable Words | `org.sableos.games.words` | Guess the five-letter word in six tries |
 
 <p>
 <img src="docs/images/console.png" alt="Sable Games Console" width="120">
@@ -78,7 +78,7 @@ A console game is a folder with a `game.toml` and one `.lua` script (and up to 3
 - [Writing a Lua game: tutorial](docs/GAMES_CONSOLE_TUTORIAL.md), including what a game can and can't do to the phone.
 - [Games Console reference](docs/GAMES_CONSOLE.md): every call a game can make.
 - [Releasing](docs/RELEASING.md): signing on your computer, publishing, and the package names.
-- [Release notes](docs/releases/): what changed in each version, from [1.0.0](docs/releases/v1.0.0.md) to the latest, [2.2.0](docs/releases/v2.2.0.md).
+- [Release notes](docs/releases/): what changed in each version, from [1.0.0](docs/releases/v1.0.0.md) to the latest, [3.0.0](docs/releases/v3.0.0.md).
 - [Phone checks](docs/PHONE_CHECKS.md): the checks run by hand on a phone.
 
 ## Build

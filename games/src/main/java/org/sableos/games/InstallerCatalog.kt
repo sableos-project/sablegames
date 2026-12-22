@@ -9,7 +9,7 @@ internal data class InstallerApp(
     val packageName get() = "$PACKAGE_PREFIX$id"
 
     companion object {
-        const val PACKAGE_PREFIX = "io.github.aimindseye.sablegames."
+        const val PACKAGE_PREFIX = "org.sableos.games."
     }
 }
 

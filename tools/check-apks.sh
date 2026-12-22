@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks each release APK under DIR (games/build/outputs/apk): one per app, with the app's
-# io.github.aimindseye.sablegames.* package name, and no Android permissions requested (the installer
+# org.sableos.games.* package name, and no Android permissions requested (the installer
 # alone may ask for INTERNET, REQUEST_INSTALL_PACKAGES and ACCESS_NETWORK_STATE, to download and install the games, and
 # Tartarus Breach and Grid Runner for VIBRATE).
 # With --signed (tools/build-release.sh), every APK must also be signed with the registered key: the
@@ -16,7 +16,7 @@ sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 aapt2="$(find "$sdk/build-tools" -maxdepth 2 -name aapt2 -type f 2>/dev/null | LC_ALL=C sort | tail -n1)"
 [[ -x "$aapt2" ]] || { echo "aapt2 not found under $sdk/build-tools"; exit 1; }
 
-# Each flavor's package is io.github.aimindseye.sablegames.<flavor>. Plain arrays only: macOS ships
+# Each flavor's package is org.sableos.games.<flavor>. Plain arrays only: macOS ships
 # bash 3.2, which has no associative arrays and no mapfile.
 flavors=(console sudoku minesweeper game2048 bricks snake blocks reversi solitaire mahjong words cards snakesladders ludo scaffold melons gravelgears tartarus gridrunner installer)
 apksigner="$(dirname "$aapt2")/apksigner"
@@ -30,7 +30,7 @@ for flavor in "${flavors[@]}"; do
     fi
     badging="$("$aapt2" dump badging "${apks[0]}")"
     package="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$badging")"
-    want="io.github.aimindseye.sablegames.$flavor"
+    want="org.sableos.games.$flavor"
     if [[ "$package" != "$want" ]]; then
         echo "FAIL $flavor: package $package, expected $want"; fail=1
     fi
