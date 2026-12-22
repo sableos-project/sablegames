@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -419,6 +421,7 @@ internal fun TartarusScreen() {
         statusLabel = label,
         status = if (r != null && screen == TbScreenState.Run) "${r.hp.toInt().coerceAtLeast(0)} HP" else "",
         hint = "Turn: drag on the board, trackpad or J L. W A S D move. Space fires. Q U E R pick an artifact. Shift dashes.",
+        touchOnlyHint = "Drag on the board to turn. Hold the buttons to move and fire; tap a weapon to pick it.",
         actions =
             listOf(
                 GameAction(tab = true, label = "Pause", key = "P") { shell?.onPause?.invoke() },
@@ -451,6 +454,12 @@ internal fun TartarusScreen() {
                             toSelect()
                         })
                     }
+                }
+            }
+            if (LocalBoardWidth.current != null && !profile.hasKeyboard && screen == TbScreenState.Run && r != null) {
+                // A touch phone in a wide window has no room under the board, so the pad floats over its bottom.
+                Box(Modifier.align(Alignment.BottomCenter).widthIn(max = 420.dp).alpha(0.8f)) {
+                    TbTouchPad(r, touchHeld) { hud++ }
                 }
             }
             if (shrine) {

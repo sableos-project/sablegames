@@ -235,6 +235,7 @@ internal fun GridRunnerScreen() {
                 String.format(Locale.US, "%.2f km · %d CR", r.km, r.credits)
             },
         hint = "A D change lanes, W S surge and brake. J Thrust, K Shield, L Jammer. Tap a side of the road to steer.",
+        touchOnlyHint = "Tap the left or right of the road to change lanes. Tap Thrust, Shield or Jammer to switch power.",
         actions = emptyList(),
     ) { side ->
         Box(Modifier.size(side).clipToBounds()) {

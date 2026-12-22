@@ -333,6 +333,7 @@ internal fun GravelGearsScreen() {
         statusLabel = label,
         status = status,
         hint = "Steer with the trackpad, J L or tilt. A S D F fire a card, Space hops.",
+        touchOnlyHint = "Drag left or right to steer, or tilt the phone. Tap a card to fire it.",
         actions =
             listOf(
                 GameAction(tab = true, label = "Pause", key = "P") { shell?.onPause?.invoke() },
