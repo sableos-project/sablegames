@@ -1,10 +1,10 @@
 # Releasing Sable Games
 
-Releases are built and signed on the owner's computer, the same way as TenSeven Launcher. CI never gets the key: it builds unsigned APKs only, and those are not published.
+Releases are built and signed on the owner's computer. CI never gets the key: it builds unsigned APKs only, and those are not published.
 
 ## The signing key
 
-Sable Games uses the same key as TenSeven Launcher, whose certificate (SHA-256 `9b2047390e5aa77537b8e8875cdfd3c2c72d0a0715e172a7f77457fc4300f292`) is registered in the Android Developer Console. `tools/check-apks.sh --signed` refuses APKs signed with any other key. Every update of an app must be signed with the same key, and Android's developer verification registers each package name against that key's certificate. Keep the keystore and its passwords in a password manager with an offline backup, and never commit them. A new key makes the apps new apps: phones can't update from the old ones.
+Sable Games uses the Sable Games release key (created for 3.0.0; TenSeven Launcher keeps its own key), whose certificate (SHA-256 `7c586d5093db487f9fcd6e64660ea8fea02da430552beea6406c74bc92807521`) is registered in the Android Developer Console. `tools/check-apks.sh --signed` refuses APKs signed with any other key. Every update of an app must be signed with the same key, and Android's developer verification registers each package name against that key's certificate. Keep the keystore and its passwords in a password manager with an offline backup, and never commit them. A new key makes the apps new apps: phones can't update from the old ones.
 
 No password is ever stored. Gradle builds unsigned release APKs (as CI does), and `tools/build-release.sh` signs each one with `apksigner`, the same way as TenSeven Launcher. It asks for the keystore password once and gives it to `apksigner` only through its own environment while it runs:
 

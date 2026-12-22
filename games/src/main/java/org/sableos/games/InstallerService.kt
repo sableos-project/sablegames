@@ -419,7 +419,7 @@ internal class InstallerModel(
 /** Checks a downloaded APK before it is handed to Android: right package, signed with the Sable key. */
 internal object InstallerChecks {
     /** The registered certificate (SHA-256) every Sable app is signed with; see docs/RELEASING.md. */
-    const val SABLE_CERT = "9b2047390e5aa77537b8e8875cdfd3c2c72d0a0715e172a7f77457fc4300f292"
+    const val SABLE_CERT = "7c586d5093db487f9fcd6e64660ea8fea02da430552beea6406c74bc92807521"
 
     /** A message saying what is wrong with [apk], or null if it is the Sable app [expectedPackage]. */
     fun problem(

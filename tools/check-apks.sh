@@ -4,12 +4,12 @@
 # alone may ask for INTERNET, REQUEST_INSTALL_PACKAGES and ACCESS_NETWORK_STATE, to download and install the games, and
 # Tartarus Breach and Grid Runner for VIBRATE).
 # With --signed (tools/build-release.sh), every APK must also be signed with the registered key: the
-# owner's TenSeven Launcher key, whose certificate is registered in the Android Developer Console.
+# owner's Sable Games release key, whose certificate is registered in the Android Developer Console.
 # SABLEGAMES_EXPECTED_CERT overrides the expected certificate SHA-256.
 set -euo pipefail
 
 signed=no
-expected_cert="${SABLEGAMES_EXPECTED_CERT:-9b2047390e5aa77537b8e8875cdfd3c2c72d0a0715e172a7f77457fc4300f292}"
+expected_cert="${SABLEGAMES_EXPECTED_CERT:-7c586d5093db487f9fcd6e64660ea8fea02da430552beea6406c74bc92807521}"
 if [[ "${1:-}" == "--signed" ]]; then signed=yes; shift; fi
 dir="${1:?usage: tools/check-apks.sh [--signed] APK_DIR}"
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
