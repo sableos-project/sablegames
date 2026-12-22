@@ -7,7 +7,7 @@
 [![Android 11+](https://img.shields.io/badge/Android-11%2B-3DDC84.svg)](docs/USER_GUIDE.md#install)
 [![Devices: Zinwa Q25, Unihertz Titan 2](https://img.shields.io/badge/Devices-Zinwa_Q25_%7C_Unihertz_Titan_2-black.svg)](docs/USER_GUIDE.md#your-phone)
 
-Keyboard-first games for BlackBerry-style Android phones: the Zinwa Q25 and the Unihertz Titan 2, and any other phone with a hardware keyboard. They play from the keys and the trackpad, and also by touch. They were first written for [SableOS](https://github.com/aimindseye/zinwaq25-sableos) and live here so they install on stock firmware too, with no SableOS and no Sable launcher.
+Games for Android phones, with or without a keyboard. They are keyboard-first on BlackBerry-style phones (the Zinwa Q25, the Zinwa P26 and the Unihertz Titan 2, and any other phone with a hardware keyboard), where they play from the keys and the trackpad, and they play by touch on any other Android phone, at any screen size. They were first written for [SableOS](https://github.com/aimindseye/zinwaq25-sableos) and live here so they install on stock firmware too, with no SableOS and no Sable launcher.
 
 **Latest release: [2.2.0](docs/releases/v2.2.0.md)**: twenty apps, including the new Grid Runner: Overdrive, a top-down highway runner on a neon grid.
 
@@ -48,6 +48,19 @@ Each game is its own app, so you install only the ones you want.
 </p>
 
 Each game reads which phone it runs on and fits its keys to it: the Q25's trackpad, or I J K L on the Titan 2, which has no arrows (see the [User Guide](docs/USER_GUIDE.md#your-phone)). The Sable Installer sets up the games you pick in one go.
+
+## Phones and screens
+
+Each game reads the phone it runs on and the window it gets:
+
+| Phone | What changes |
+| --- | --- |
+| Zinwa Q25, Zinwa P26, Unihertz Titan 2, other keyboard phones | Keys and trackpad play; each game maps its keys to the phone (arrows, or I J K L where there are none). A thin bar leaves the square screen to the board |
+| Any other Android phone | Touch plays. The bar and tabs grow to finger size, hints talk about tapping and swiping, and keys are not mentioned |
+| Square, tall and landscape windows | A square or landscape window puts the board under a bar; a tall one stacks board and buttons |
+| Tablets and large windows (600 dp wide and up) | The content stays in a centred column instead of stretching across the screen |
+
+The rules live in `DeviceProfile.kt` (which keys) and `DisplayProfile.kt` (which sizes), both unit tested.
 
 ## Install
 
