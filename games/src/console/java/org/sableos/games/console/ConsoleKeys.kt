@@ -80,5 +80,15 @@ object ConsoleKeys {
         return if (any) x.coerceIn(-1.0, 1.0) to y.coerceIn(-1.0, 1.0) else null
     }
 
+    /** Extra named actions used by the bundled games, in addition to arrows, Space and Enter. */
+    fun touchActions(gameId: String): List<Pair<String, String>> =
+        when (gameId) {
+            "ball_maze" -> listOf("New maze" to "n", "Maze menu" to "m")
+            "sokoban_tilt" -> listOf("Undo" to "u")
+            "sky_roll" -> listOf("Restart level" to "r")
+            "ramp_rush", "tilt_circuit", "tilt_racer" -> listOf("Colour" to "c")
+            else -> emptyList()
+        }
+
     val ENTER_KEYS = setOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DPAD_CENTER)
 }

@@ -2,6 +2,8 @@ package org.sableos.games
 
 import android.view.KeyEvent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -41,7 +43,12 @@ class DeviceProfileTest {
     @Test
     fun otherPhonesByTheirKeyboard() {
         assertEquals(DeviceProfile.KeyboardNoArrows, detect("Unihertz", "Titan Slim", hasQwerty = true))
-        assertEquals(DeviceProfile.Other, detect("BlackBerry", "BBF100-1", hasQwerty = true, hasArrows = true))
+        val arrows = detect("BlackBerry", "BBF100-1", hasQwerty = true, hasArrows = true)
+        assertEquals(DeviceProfile.KeyboardWithArrows, arrows)
+        assertTrue(arrows.hasKeyboard)
+        assertFalse(arrows.letterMoves)
+        assertEquals(DeviceProfile.Other, detect("Samsung", "SM-S938U", hasArrows = true))
+        assertFalse(detect("Samsung", "SM-S938U").hasKeyboard)
         assertEquals(DeviceProfile.Other, detect("Google", "Pixel 9"))
         // The first Titan is not a Titan 2.
         assertEquals(DeviceProfile.Other, detect("Unihertz", "Titan"))

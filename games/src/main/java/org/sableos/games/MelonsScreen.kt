@@ -81,8 +81,8 @@ private const val AIM_CAMERA_X = MelonsWorld.SLING_X - VIEW * 0.3f
 private const val CAMERA_EASE = 4f
 private const val AIM_STEP = 1f
 private const val POWER_STEP = 2f
-private const val DRAG_DEGREES_PER_PX = 0.15f
-private const val DRAG_POWER_PER_PX = 0.25f
+private const val DRAG_DEGREES_PER_BOARD = 108f
+private const val DRAG_POWER_PER_BOARD = 180f
 private const val PREVIEW_TIME = 1.1f
 private const val PREVIEW_DOTS = 11
 private const val PULL_BACK = 1.6f
@@ -373,7 +373,7 @@ internal fun MelonsScreen() {
                 GameAction(tab = true, label = if (paused) "Resume" else "Pause", key = "P", active = paused) {
                     paused = !paused && !selecting
                 },
-                GameAction(tab = true, label = "Look", key = "V", active = peek) {
+                GameAction(label = "Look", key = "V", active = peek) {
                     if (!selecting && world.phase == MelonPhase.Aiming) peek = !peek
                 },
                 GameAction(tab = true, label = "Levels", key = "N", onClick = ::select),
@@ -400,8 +400,8 @@ internal fun MelonsScreen() {
                         .pointerInput(Unit) {
                             detectDragGestures { _, drag ->
                                 aim(
-                                    -drag.y * DRAG_DEGREES_PER_PX,
-                                    drag.x * DRAG_POWER_PER_PX,
+                                    -drag.y / minOf(size.width, size.height).coerceAtLeast(1) * DRAG_DEGREES_PER_BOARD,
+                                    drag.x / minOf(size.width, size.height).coerceAtLeast(1) * DRAG_POWER_PER_BOARD,
                                 )
                             }
                         },

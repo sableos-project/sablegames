@@ -1,0 +1,67 @@
+# Touch-only phone compatibility — initial remediation
+
+## Source review
+
+Baseline: main at e699e96fd6253245772688e32d05d626dc76af78.
+
+The original implementation had device profiles and a window size policy, but the
+shared frame used the screen shape to decide whether to render controls below the
+game. A touch-only square or landscape window consequently lost the Sudoku
+number pad, Words keyboard and many board/card game actions. Portrait windows
+put the entire board in a vertically scrolling column, competing with game
+gestures. Some games had no equivalent for specific physical-key commands.
+
+This candidate decouples input mode from window shape and uses a bounded play
+area with a separate control panel: stacked on phones, beside the board in wider
+landscape windows. Short control panels scroll without scrolling the canvas.
+Logical square boards remain square; the aspect-aware Bitter Melons and Gravel
+& Gears canvases use the measured bounded area. Tablet content is capped for
+readability. The existing keyboard square layout and named keyboard-phone
+keymaps remain in place. MainActivity handles size/orientation and keyboard
+configuration changes without recreating a run.
+
+Targeted changes include:
+- Sudoku number entry, Words keyboard and board/card actions available on
+  square and wide touch-only devices.
+- Snake and Blocks directional buttons; Blocks hard drop.
+- Scaffold shows its touch pad immediately and releases held touch on
+  cancellation; its overlays do not intercept gameplay input.
+- Grid Runner surge/brake are held touch actions, not keyboard-repeat pulses.
+- Tartarus touch pad is placed outside the arena with release-on-cancel.
+- Bitter Melons drag sensitivity scales by board size; Look is not discarded
+  as though it were a shell tab.
+- Gravel & Gears exposes the tilt toggle and Hop.
+- Ludo token selection; card-game bidding, Rummy grouping/reordering and
+  Bluff selection/clear controls.
+- Console uses the same direction/lean and named-key paths for touch, including
+  the additional actions used by the eight bundled Lua games.
+
+## Qualification
+
+Source review does not demonstrate on-device play. Unit tests exercise pure
+profile and geometry decisions, throttle hold/release, bundled Console action
+names and existing keymaps. The Android workflow must build all release flavors
+and run its existing unit, lint, security and quality checks. Do not merge or
+publish a release until those checks and device acceptance pass.
+
+Suggested device matrix (use the debug variants first; no destructive data reset):
+
+| Device/window | Input | Required checks |
+| --- | --- | --- |
+| Samsung S25 Ultra or another keyboardless Android phone, portrait | Touch | All native games and all eight bundled Console games; especially Sudoku entry, Words typing, timed control holds, cards and Ludo |
+| Same phone, landscape | Touch | Canvas fits; controls remain reachable; rotate mid-run and check held input releases |
+| Square/resizable/foldable window and tablet | Touch | No clipping of the playfield or loss of touch actions; short panel scroll independent of board |
+| Titan 2 / Zinwa Q25 / P26 | Hardware keys / trackpad | Existing keymaps, compact bar, pause, continue, settings and game progress intact |
+| Touch phone with keyboard attached/detached | Mixed | Configuration changes while a run is open; appropriate controls and no stuck input |
+
+For each scenario, exercise launch, new game, pause, resume, back, end/restart
+and all distinct gameplay actions; rotate/resize while a game is active and
+while paused. Compare a small phone, a high-density phone and a tablet, not
+only raw pixel resolutions. Test at increased font scale as well.
+
+The repository currently disables Android instrumentation tests; this candidate
+does not claim automated visual/device validation or add new dependencies.
+Imported Lua scripts that require arbitrary letter keys beyond the bundled
+game mappings may still need explicit touch action metadata or a generic
+virtual keyboard. These remain follow-up qualification items, along with
+full visual checks of all game-specific overlays on short windows.

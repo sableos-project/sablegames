@@ -205,6 +205,7 @@ internal fun BricksScreen() {
                 else -> game.score.toString()
             },
         hint = t("left_right_or_the_trackpad"),
+        touchOnlyHint = "Tap to launch or continue. Drag the paddle left and right to keep the ball in play.",
         actions =
             listOf(
                 GameAction(tab = true, label = if (paused) t("resume") else t("pause"), key = "P", active = paused) {

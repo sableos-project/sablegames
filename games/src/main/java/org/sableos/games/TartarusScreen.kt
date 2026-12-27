@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -428,7 +426,7 @@ internal fun TartarusScreen() {
                 GameAction(tab = true, label = "New", key = "N") { toSelect() },
             ),
         tallExtras = {
-            if (screen == TbScreenState.Run && r != null) TbTouchPad(r, touchHeld) { hud++ }
+            if (screen == TbScreenState.Run && r != null && r.phase in listOf(TbPhase.Ready, TbPhase.Combat) && !shrine) TbTouchPad(r, touchHeld) { hud++ }
         },
     ) { side ->
         val boardW = maxOf(side, LocalBoardWidth.current ?: side)
@@ -456,12 +454,6 @@ internal fun TartarusScreen() {
                     }
                 }
             }
-            if (LocalBoardWidth.current != null && !profile.hasKeyboard && screen == TbScreenState.Run && r != null) {
-                // A touch phone in a wide window has no room under the board, so the pad floats over its bottom.
-                Box(Modifier.align(Alignment.BottomCenter).widthIn(max = 420.dp).alpha(0.8f)) {
-                    TbTouchPad(r, touchHeld) { hud++ }
-                }
-            }
             if (shrine) {
                 Box(Modifier.size(side)) { TbShrine(meta, shrineSel, onSelect = { shrineSel = it }, onBuy = ::buy, onClose = { shrine = false }) }
             }
@@ -482,7 +474,8 @@ private fun TbArena(
 ) {
     val measurer = rememberTextMeasurer(cacheSize = 64)
     val cam = remember { TbCam() }
-    val labels = (1..4).map { keys.keysFor("w$it").firstOrNull()?.let { k -> KeyBindings.label(k) } ?: "?" }
+    val hasKeyboard = LocalDeviceProfile.current.hasKeyboard
+    val labels = (1..4).map { if (hasKeyboard) keys.keysFor("w$it").firstOrNull()?.let { k -> KeyBindings.label(k) } ?: "?" else it.toString() }
     Canvas(
         Modifier
             .fillMaxSize()
@@ -490,8 +483,11 @@ private fun TbArena(
             .pointerInput(r) {
                 detectTapGestures(onPress = {
                     touch.press(TbHeld.Key.Fire, System.nanoTime() / 1_000_000L, 60_000L)
-                    tryAwaitRelease()
-                    touch.release(TbHeld.Key.Fire)
+                    try {
+                        tryAwaitRelease()
+                    } finally {
+                        touch.release(TbHeld.Key.Fire)
+                    }
                 })
             },
     ) {
@@ -501,7 +497,7 @@ private fun TbArena(
             drawTartarusWorld(r, sprites, cam)
             drawWeapon(r, sprites, cam)
             drawSight(r, cam)
-            drawHud(r, sprites, cam, measurer, labels)
+            drawHud(r, sprites, cam, measurer, labels, hasKeyboard)
         }
     }
 }
@@ -825,11 +821,14 @@ private fun TbTouchPad(
     ) {
         Surface(
             modifier =
-                modifier.height(44.dp).pointerInput(key) {
+                modifier.height(48.dp).pointerInput(key) {
                     detectTapGestures(onPress = {
                         held.press(key, System.nanoTime() / 1_000_000L, 60_000L)
-                        tryAwaitRelease()
-                        held.release(key)
+                        try {
+                            tryAwaitRelease()
+                        } finally {
+                            held.release(key)
+                        }
                     })
                 },
             shape = RoundedCornerShape(8.dp),
@@ -848,7 +847,7 @@ private fun TbTouchPad(
         onClick: () -> Unit,
     ) {
         Surface(
-            modifier = modifier.height(44.dp).clickable { onClick(); onChange() },
+            modifier = modifier.height(48.dp).clickable { onClick(); onChange() },
             shape = RoundedCornerShape(8.dp),
             color = if (selected) Color(0xFF403A30) else Color(0xFF2A2620),
             border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) TbColors.Gold else TbColors.GoldDark),

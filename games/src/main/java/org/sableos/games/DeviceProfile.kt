@@ -6,7 +6,7 @@ import android.view.KeyEvent
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
- * The phone the games run on, read once at start, so the keys fit its keyboard. The screen needs no
+ * The current device configuration, so the keys fit its keyboard. The screen needs no
  * profile: [GameLayout] follows the window, so the Q25's 720 x 720 and the Titan 2's 1440 x 1440 both
  * get the square layout.
  *
@@ -16,7 +16,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * - [P26]: the Zinwa P26, built on the BlackBerry Passport's square screen and three-row keyboard.
  *   It has no arrows or trackpad either, so I J K L move; Alt+W E R S D F Z X C are 1-9 as on the Q25.
  * - [KeyboardNoArrows]: another phone with a hardware keyboard and no arrows or trackpad; I J K L move.
- * - [Other]: a touch phone, or one whose arrows work; nothing changes.
+ * - [KeyboardWithArrows]: another hardware keyboard with navigation keys.
+ * - [Other]: a touch phone with no hardware QWERTY keyboard.
  */
 internal enum class DeviceProfile(
     /** I J K L move the cursor, because the phone has no arrow keys. */
@@ -30,6 +31,7 @@ internal enum class DeviceProfile(
     Titan2(letterMoves = true, letterDigits = Digits.TITAN2),
     P26(letterMoves = true, letterDigits = Digits.Q25),
     KeyboardNoArrows(letterMoves = true, letterDigits = Digits.Q25),
+    KeyboardWithArrows(letterMoves = false, letterDigits = Digits.Q25),
     Other(letterMoves = false, letterDigits = Digits.Q25, hasKeyboard = false),
     ;
 
@@ -40,7 +42,7 @@ internal enum class DeviceProfile(
                 Q25 -> "Zinwa Q25"
                 Titan2 -> "Unihertz Titan 2"
                 P26 -> "Zinwa P26"
-                KeyboardNoArrows -> "Keyboard phone"
+                KeyboardNoArrows, KeyboardWithArrows -> "Keyboard phone"
                 Other -> "This phone"
             }
 
@@ -98,7 +100,8 @@ internal enum class DeviceProfile(
                 names.any { "titan2" in it } -> Titan2
                 names.any { "q25" in it } -> Q25
                 names.any { "zinwap26" in it || it == "p26" || "passport" in it } -> P26
-                hasQwerty && !hasArrows -> KeyboardNoArrows
+                hasQwerty && hasArrows -> KeyboardWithArrows
+                hasQwerty -> KeyboardNoArrows
                 else -> Other
             }
         }

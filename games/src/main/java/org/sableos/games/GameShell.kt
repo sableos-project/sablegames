@@ -141,7 +141,7 @@ internal fun GameShell(
     val host = LocalGameKeyHost.current
     val store = remember { PrefsControlsStore(context.applicationContext) }
     val prefs = remember { ShellPrefs(context.applicationContext) }
-    val bindings = remember { mutableStateMapOf<String, KeyBindings>() }
+    val bindings = remember(profile) { mutableStateMapOf<String, KeyBindings>() }
     spec.controls.forEach { c -> if (c.id !in bindings) bindings[c.id] = store.load(c, profile) }
     val bindingsFor: (GameControls) -> KeyBindings = { c -> bindings[c.id] ?: store.load(c, profile) }
 
@@ -325,7 +325,7 @@ private fun MenuRow(
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = if (LocalDeviceProfile.current.hasKeyboard) 40.dp else 48.dp),
         shape = RoundedCornerShape(10.dp),
         color = if (selected) palette.accent else palette.bar,
         contentColor = if (selected) palette.bar else palette.ink,
@@ -446,7 +446,7 @@ private fun TitleMenu(
                     }
                 }
                 val move = if (profile.letterMoves) "I K choose" else "Trackpad or arrows choose"
-                Text("$move · Enter selects · Back leaves", color = palette.muted, fontSize = 12.sp)
+                Text(if (profile.hasKeyboard) "$move · Enter selects · Back leaves" else "Tap a menu item to select it.", color = palette.muted, fontSize = 12.sp)
             }
         }
     }
@@ -572,7 +572,7 @@ private fun HowToScreen(
                     Text(rule, color = palette.ink, fontSize = 14.sp, lineHeight = 19.sp)
                 }
             }
-            if (controls != null) {
+            if (controls != null && profile.hasKeyboard) {
                 Eyebrow("Your keys on this phone (${profile.label})", palette)
                 keyTable(controls, bindingsFor(controls), profile).forEach { (what, keys) ->
                     Row {
@@ -583,7 +583,15 @@ private fun HowToScreen(
                 Text("Change any key in Controls.", color = palette.muted, fontSize = 12.sp)
             }
             val nav = if (pages.size > 1) "Left and Right turn the page · " else ""
-            Text("${nav}Back closes", color = palette.muted, fontSize = 12.sp)
+            if (profile.hasKeyboard) {
+                Text("${nav}Back closes", color = palette.muted, fontSize = 12.sp)
+            } else {
+                if (pages.size > 1) {
+                    MenuRow("Previous page", false, palette) { page = (page - 1).coerceAtLeast(0) }
+                    MenuRow("Next page", false, palette) { page = (page + 1).coerceAtMost(pages.lastIndex) }
+                }
+                MenuRow("Back", false, palette) { onBack() }
+            }
         }
     }
 }
@@ -687,6 +695,23 @@ private fun ControlsScreen(
         true
     }
     val palette = spec.palette
+    if (!profile.hasKeyboard) {
+        MenuPage(palette) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Eyebrow("${spec.title} · Touch controls", palette)
+                Text("Use the board and the on-screen controls to play.", color = palette.ink)
+                MenuRow("Swipe length", false, palette, InputFeel.swipeLevels[InputFeel.swipe]) {
+                    feel(swipeRow, if (InputFeel.swipe == InputFeel.swipeLevels.lastIndex) -InputFeel.swipe else 1)
+                }
+                Text("A shorter swipe needs less finger travel.", color = palette.muted, fontSize = 12.sp)
+                MenuRow("Back", false, palette) { onBack() }
+            }
+        }
+        return
+    }
     MenuPage(palette) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),

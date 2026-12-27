@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -21,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import java.util.Locale
 
 private const val GR_PREFS = "sable_gridrunner"
@@ -43,9 +47,10 @@ private fun saveGrProgress(
     .apply()
 
 /** W or S (or the trackpad up and down) held: surge or brake until the key-up, or until it stops repeating. */
-private class GrThrottle {
+internal class GrThrottle {
     private var dir = 0f
     private var at = 0L
+    private val touchDirections = linkedSetOf<Float>()
 
     fun press(
         d: Float,
@@ -59,7 +64,21 @@ private class GrThrottle {
         dir = 0f
     }
 
-    fun value(now: Long): Float = if (dir != 0f && now - at < HOLD_MS) dir else 0f
+    fun touchPress(direction: Float) {
+        touchDirections.add(direction)
+    }
+
+    fun touchRelease(direction: Float) {
+        touchDirections.remove(direction)
+    }
+
+    fun clear() {
+        release()
+        touchDirections.clear()
+    }
+
+    fun value(now: Long): Float =
+        touchDirections.lastOrNull() ?: if (dir != 0f && now - at < HOLD_MS) dir else 0f
 
     companion object {
         /** A held key repeats well inside this; a lost key-up stops the surge after it. */
@@ -93,13 +112,13 @@ internal fun GridRunnerScreen() {
     val suspended = shell?.suspended == true
 
     fun start() {
-        throttle.release()
+        throttle.clear()
         banked = false
         run = GrRun(seed = System.nanoTime())
     }
 
     fun toGarage() {
-        throttle.release()
+        throttle.clear()
         run = null
     }
 
@@ -191,7 +210,7 @@ internal fun GridRunnerScreen() {
         }
     }
     // A menu on top lets go of the throttle, so the car is not surging when play resumes.
-    LaunchedEffect(suspended) { if (suspended) throttle.release() }
+    LaunchedEffect(suspended) { if (suspended) throttle.clear() }
 
     LaunchedEffect(run, suspended) {
         var last = 0L
@@ -235,8 +254,16 @@ internal fun GridRunnerScreen() {
                 String.format(Locale.US, "%.2f km · %d CR", r.km, r.credits)
             },
         hint = "A D change lanes, W S surge and brake. J Thrust, K Shield, L Jammer. Tap a side of the road to steer.",
-        touchOnlyHint = "Tap the left or right of the road to change lanes. Tap Thrust, Shield or Jammer to switch power.",
+        touchOnlyHint = "Tap the road sides to change lanes. Hold Surge or Brake. Tap Thrust, Shield or Jammer to switch power.",
         actions = emptyList(),
+        tallExtras = {
+            if (r?.phase == GrPhase.Riding && !profile.hasKeyboard) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HoldControl("Surge", Modifier.weight(1f), onPress = { throttle.touchPress(1f) }, onRelease = { throttle.touchRelease(1f) })
+                    HoldControl("Brake", Modifier.weight(1f), onPress = { throttle.touchPress(-1f) }, onRelease = { throttle.touchRelease(-1f) })
+                }
+            }
+        },
     ) { side ->
         Box(Modifier.size(side).clipToBounds()) {
             Canvas(

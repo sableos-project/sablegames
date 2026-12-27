@@ -27,5 +27,7 @@ class GameLayoutTest {
     fun theTallBoardKeepsRoomForTheControls() {
         assertEquals(363.dp, GameLayout.tallBoardSide(width = 411.dp, height = 900.dp))
         assertEquals(360.dp, GameLayout.tallBoardSide(width = 411.dp, height = 500.dp))
+        assertEquals(0.dp, GameLayout.squareBoardSide(width = 320.dp, height = 20.dp))
+        assertEquals(0.dp, GameLayout.tallBoardSide(width = 5.dp, height = 300.dp))
     }
 }

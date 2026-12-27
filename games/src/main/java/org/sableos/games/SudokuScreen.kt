@@ -151,6 +151,7 @@ internal fun SudokuScreen() {
         statusLabel = "puzzle",
         status = status,
         hint = t("arrows_move_1_9_or"),
+        touchOnlyHint = "Tap a cell, then tap a number. Use Erase or Undo to correct it.",
         actions =
             listOf(
                 GameAction(label = t("undo"), key = "U", onClick = ::undo),
@@ -158,15 +159,13 @@ internal fun SudokuScreen() {
                 GameAction(tab = true, label = t("new_label"), key = "N", onClick = ::reset),
             ),
         tallExtras = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                (1..9).forEach { value ->
-                    SudokuNumberKey(
-                        value = value,
-                        modifier = Modifier.weight(1f),
-                        onClick = { setValue(value) },
-                    )
+            val digits = 1..9
+            val rows = if (LocalDeviceProfile.current.hasKeyboard) listOf(digits.toList()) else digits.chunked(5)
+            rows.forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { value ->
+                        SudokuNumberKey(value, Modifier.weight(1f), onClick = { setValue(value) })
+                    }
                 }
             }
         },
@@ -317,7 +316,7 @@ private fun SudokuNumberKey(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 44.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         shape = MaterialTheme.shapes.extraSmall,
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.primary,

@@ -73,7 +73,7 @@ private fun BoardRoom(
     BoxWithConstraints(Modifier.width(side)) {
         val boardSide = boardSideFor(side, if (constraints.hasBoundedHeight) maxHeight else null, extra)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            content(boardSide)
+            if (boardSide > 0.dp) content(boardSide)
         }
     }
 }
@@ -83,7 +83,7 @@ internal fun boardSideFor(
     side: Dp,
     room: Dp?,
     extra: Dp,
-): Dp = minOf(side, (room ?: side) - extra).coerceAtLeast(side / 2)
+): Dp = minOf(side, (room ?: side) - extra).coerceAtLeast(0.dp)
 
 /**
  * The latest move, over the foot of the board in a small translucent pill, so the board can fill
@@ -253,6 +253,7 @@ internal fun SnakesScreen(random: Random) {
                 else -> game.names[game.turn]
             },
         hint = "Space or Enter rolls · your tokens carry a star · 2 3 4 set the number of players · N starts over",
+        touchOnlyHint = "Tap Roll to roll the dice; tap Players to change the number of players.",
         actions =
             listOf(
                 GameAction(if (game.over) "Again" else "Roll", "Space", active = yourTurn || game.over) { roll() },
@@ -604,6 +605,16 @@ internal fun LudoScreen(random: Random) {
         }
     }
 
+    fun chooseToken(step: Int) {
+        if (game.turn == LudoGame.HUMAN && game.roll != null && !busy) {
+            val options = game.movable()
+            if (options.isNotEmpty()) {
+                val at = options.indexOf(choice).coerceAtLeast(0)
+                choice = options[(at + step + options.size) % options.size]
+            }
+        }
+    }
+
     GameKeyHandler(GameKind.Indian, BoardRules.ludoControls) { command ->
         when (command) {
             GameCommand.Primary, GameCommand.Select -> {
@@ -611,14 +622,7 @@ internal fun LudoScreen(random: Random) {
             }
 
             is GameCommand.Move -> {
-                if (game.turn == LudoGame.HUMAN && game.roll != null && !busy) {
-                    val options = game.movable()
-                    if (options.isNotEmpty()) {
-                        val at = options.indexOf(choice).coerceAtLeast(0)
-                        val step = if (command.dx != 0) command.dx else command.dy
-                        choice = options[(at + step + options.size) % options.size]
-                    }
-                }
+                chooseToken(if (command.dx != 0) command.dx else command.dy)
             }
 
             GameCommand.NewGame -> {
@@ -644,6 +648,7 @@ internal fun LudoScreen(random: Random) {
                 else -> game.names[game.turn]
             },
         hint = "Space or Enter rolls and moves · arrows choose a token, its ghost shows where it lands · N starts over",
+        touchOnlyHint = "Tap Roll, choose a token with Next token, then tap Move.",
         actions =
             listOf(
                 GameAction(
@@ -658,7 +663,11 @@ internal fun LudoScreen(random: Random) {
                     active = yourTurn || game.over,
                 ) { act() },
                 GameAction("New", "N", tab = true) { newGame() },
-            ),
+            ) + if (!LocalDeviceProfile.current.hasKeyboard && yourTurn && game.roll != null && game.movable().size > 1) {
+                listOf(GameAction("Next token", "→") { chooseToken(1) })
+            } else {
+                emptyList()
+            },
     ) { side ->
         BoardRoom(side, 0.dp) { boardSide ->
             Box(Modifier.size(boardSide), contentAlignment = Alignment.BottomCenter) {

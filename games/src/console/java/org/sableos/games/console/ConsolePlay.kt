@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,13 +29,16 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.isActive
+import org.sableos.games.DeviceProfile
 import org.sableos.games.GamesText
+import org.sableos.games.HoldControl
 import java.io.IOException
 
 /** One run of a game: the Lua game, what it last reported, and the console's own state around it. */
@@ -151,6 +156,8 @@ internal fun ColumnScope.PlayScreen(
     val tiltGame = m.usesTilt
     val session = remember(m.id) { PlaySession.open(state, game, keysOnly) }
     val held = remember { mutableSetOf<Int>() }
+    val touchHeld = remember { mutableSetOf<Int>() }
+    val touchFirst = !DeviceProfile.current(LocalConfiguration.current).hasKeyboard
     val tilt = state.tilt
 
     fun quit() {
@@ -184,10 +191,16 @@ internal fun ColumnScope.PlayScreen(
                 val dt = if (last == 0L) 0.0 else (now - last) / NANOS
                 last = now
                 val lean =
-                    ConsoleKeys.heldLean(held, tiltGame)
+                    ConsoleKeys.heldLean(held + touchHeld, tiltGame)
                         ?: if (tiltGame && !session.keysOnly) tilt.x to tilt.y else 0.0 to 0.0
                 session.tick(dt, lean)
             }
+        }
+    }
+    LaunchedEffect(session.running) {
+        if (!session.running) {
+            held.clear()
+            touchHeld.clear()
         }
     }
     val leftAt = remember(session) { state.backgrounded }
@@ -253,14 +266,75 @@ internal fun ColumnScope.PlayScreen(
             }
         }
     }
-    ConsoleHint(
+    if (touchFirst) {
         when {
-            session.error != null -> GamesText.t("console_back_library")
-            session.paused -> GamesText.t("console_pause_hint")
-            session.over != null -> GamesText.t("console_over_hint")
-            else -> GamesText.t("console_play_hint")
-        },
-    )
+            session.error != null -> ConsoleActionBar(listOf(ConsoleAction("Library", onClick = ::quit)))
+            session.over != null -> ConsoleActionBar(
+                listOf(ConsoleAction("Restart", primary = true, onClick = session::restart), ConsoleAction("Library", onClick = ::quit)),
+            )
+            session.running -> {
+                ConsoleTouchPad(
+                    gameId = m.id,
+                    onDown = { code ->
+                        if (session.running && touchHeld.add(code)) {
+                            val key = ConsoleKeys.inGame(code, null, tiltGame)
+                            if (key is ConsoleKey.Step) session.step(key.step)
+                        }
+                    },
+                    onUp = { touchHeld.remove(it) },
+                    onSpace = { session.key("space") },
+                    onEnter = { session.key("enter") },
+                    onKey = session::key,
+                    onPause = session::pause,
+                )
+            }
+        }
+    } else {
+        ConsoleHint(
+            when {
+                session.error != null -> GamesText.t("console_back_library")
+                session.paused -> GamesText.t("console_pause_hint")
+                session.over != null -> GamesText.t("console_over_hint")
+                else -> GamesText.t("console_play_hint")
+            },
+        )
+    }
+}
+
+/** Direction holds also feed the existing analogue-lean path used by the bundled tilt games. */
+@Composable
+private fun ConsoleTouchPad(
+    gameId: String,
+    onDown: (Int) -> Unit,
+    onUp: (Int) -> Unit,
+    onSpace: () -> Unit,
+    onEnter: () -> Unit,
+    onKey: (String) -> Unit,
+    onPause: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(
+                "←" to KeyEvent.KEYCODE_DPAD_LEFT,
+                "↑" to KeyEvent.KEYCODE_DPAD_UP,
+                "↓" to KeyEvent.KEYCODE_DPAD_DOWN,
+                "→" to KeyEvent.KEYCODE_DPAD_RIGHT,
+            ).forEach { (label, code) ->
+                HoldControl(label, Modifier.weight(1f), onPress = { onDown(code) }, onRelease = { onUp(code) })
+            }
+        }
+        ConsoleActionBar(
+            listOf(
+                ConsoleAction("Space", onClick = onSpace),
+                ConsoleAction("Enter", onClick = onEnter),
+                ConsoleAction("Pause", onClick = onPause),
+            ),
+        )
+        val extras = ConsoleKeys.touchActions(gameId)
+        if (extras.isNotEmpty()) {
+            ConsoleActionBar(extras.map { (label, key) -> ConsoleAction(label) { onKey(key) } })
+        }
+    }
 }
 
 private const val NANOS = 1_000_000_000.0
@@ -413,7 +487,7 @@ private class PauseMenu(
         @Suppress("UNUSED_VARIABLE")
         val redraw = version
         val list = items()
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Text(
                 GamesText.t("console_paused"),
                 fontSize = 22.sp,

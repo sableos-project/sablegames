@@ -3,7 +3,7 @@ package org.sableos.games
 import kotlin.math.hypot
 
 /**
- * The on-screen pad and jump button, for touch play. They appear after the first touch and go away at the
+ * The on-screen pad and jump button, for touch play. Touch-only phones show them immediately; on keyboard phones they appear after the first touch and go away at the
  * first key press, so a keyboard phone shows the clean board. Positions are fractions of the board's side.
  */
 internal object ScaffoldTouch {

@@ -135,6 +135,7 @@ internal fun MinesweeperScreen() {
                 " · ${MINE_COUNT - view.count { it == 'F' }} mines left",
         status = status,
         hint = t("n9_9_field_10_mines"),
+        touchOnlyHint = "Tap a square to reveal it. Choose Flag to mark a suspected mine.",
         actions =
             listOf(
                 GameAction(label = t("reveal"), key = "Space", active = !flagMode, onClick = { flagMode = false }),

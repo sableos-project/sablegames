@@ -333,16 +333,20 @@ internal fun GravelGearsScreen() {
         statusLabel = label,
         status = status,
         hint = "Steer with the trackpad, J L or tilt. A S D F fire a card, Space hops.",
-        touchOnlyHint = "Drag left or right to steer, or tilt the phone. Tap a card to fire it.",
+        touchOnlyHint = "Drag left or right to steer, or tilt the phone. Tap a card to fire it or Hop to jump.",
         actions =
             listOf(
                 GameAction(tab = true, label = "Pause", key = "P") { shell?.onPause?.invoke() },
-                GameAction(tab = true, label = if (tiltOn) "Tilt on" else "Tilt off", key = "T") { toggleTilt() },
+                GameAction(label = if (tiltOn) "Tilt on" else "Tilt off", key = "T") { toggleTilt() },
                 GameAction(tab = true, label = "New", key = "N") {
                     screen = GgScreen.Select
                     run = null
                 },
-            ),
+            ) + if (!LocalDeviceProfile.current.hasKeyboard && r?.phase == GgPhase.Riding) {
+                listOf(GameAction(label = "Hop", key = "Space") { hop() })
+            } else {
+                emptyList()
+            },
     ) { side ->
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             val boardModifier = if (constraints.hasBoundedHeight) Modifier.fillMaxSize() else Modifier.size(side)

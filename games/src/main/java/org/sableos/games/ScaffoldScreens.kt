@@ -491,7 +491,7 @@ private fun LevelsScreen(
                 }
             }
             Text(
-                "${keyPair(keys, ScaffoldAction.Left, ScaffoldAction.Right)} choose · Enter starts · Esc back",
+                if (profile.hasKeyboard) "${keyPair(keys, ScaffoldAction.Left, ScaffoldAction.Right)} choose · Enter starts · Esc back" else "Tap an unlocked level to start.",
                 color = MenuMuted,
                 fontSize = 12.sp,
             )
@@ -594,6 +594,11 @@ private fun ControlsScreen(
                 fontSize = 18.sp,
                 letterSpacing = 1.sp,
             )
+            if (!profile.hasKeyboard) {
+                Text("Hold a direction on the visible pad to run or climb. Tap Jump; tap Pause to stop.", color = MenuInk, fontSize = 14.sp)
+                MenuButton("Back", false, onBack)
+                return@Column
+            }
             actions.forEachIndexed { i, action ->
                 val value =
                     if (listening &&
@@ -660,7 +665,7 @@ private fun PlayScreen(
     var paused by remember { mutableStateOf(false) }
     var phase by remember(level, attempt) { mutableStateOf(Phase.Playing) }
     var newBest by remember(level, attempt) { mutableStateOf(false) }
-    var touchMode by remember { mutableStateOf(false) }
+    var touchMode by remember(profile) { mutableStateOf(!profile.hasKeyboard) }
     var howTo by remember { mutableStateOf(false) }
     var shownScore by remember(level, attempt) { mutableIntStateOf(startRun.score) }
 
@@ -786,6 +791,7 @@ private fun PlayScreen(
         statusLabel = "level $level of ${ScaffoldLevels.COUNT}",
         status = status,
         hint = ScaffoldText.hint(keys, profile),
+        touchOnlyHint = "Hold the direction pad to move or climb. Tap Jump to jump.",
         actions =
             listOf(
                 GameAction(
@@ -809,7 +815,7 @@ private fun PlayScreen(
             newBest = newBest,
             best = store.best(level),
             onTouch = { points, isPauseTap, sidePx ->
-                touchMode = true
+                if (points.isNotEmpty()) touchMode = true
                 controller.touch = ScaffoldTouch.input(points, sidePx)
                 if (isPauseTap) pause(!paused)
             },
@@ -858,23 +864,28 @@ private fun ScaffoldBoard(
             .size(side)
             .clip(RoundedCornerShape(12.dp))
             .border(1.dp, colors.outline, RoundedCornerShape(12.dp))
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val pressed = event.changes.filter { it.pressed }.map { it.position.x to it.position.y }
-                        val tap =
-                            event.type == PointerEventType.Press &&
-                                event.changes.any {
-                                    ScaffoldTouch.isPause(
-                                        it.position.x,
-                                        it.position.y,
-                                        size.width.toFloat(),
-                                    )
-                                }
-                        updatedOnTouch(pressed, tap, size.width.toFloat())
-                        event.changes.forEach { it.consume() }
+            .pointerInput(paused, phase) {
+                if (paused || phase != Phase.Playing) return@pointerInput
+                try {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val pressed = event.changes.filter { it.pressed }.map { it.position.x to it.position.y }
+                            val tap =
+                                event.type == PointerEventType.Press &&
+                                    event.changes.any {
+                                        ScaffoldTouch.isPause(
+                                            it.position.x,
+                                            it.position.y,
+                                            size.width.toFloat(),
+                                        )
+                                    }
+                            updatedOnTouch(pressed, tap, size.width.toFloat())
+                            event.changes.forEach { it.consume() }
+                        }
                     }
+                } finally {
+                    updatedOnTouch(emptyList(), false, size.width.toFloat())
                 }
             },
     ) {
@@ -888,7 +899,7 @@ private fun ScaffoldBoard(
                     help = help,
                 )
             drawScaffold(art, world, hud, measurer)
-            if (currentTouchMode) drawTouchControls()
+            if (currentTouchMode && !paused && phase == Phase.Playing) drawTouchControls()
         }
         if (paused || phase != Phase.Playing) {
             Overlay(
@@ -969,7 +980,7 @@ private fun Overlay(
         }
     Box(Modifier.fillMaxSize().background(Color(0xCC0B0F1F)), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.fillMaxWidth(0.82f),
+            Modifier.fillMaxWidth(0.82f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(maxOf(4f, 10f * u).dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -1038,6 +1049,11 @@ private fun ScaffoldHowTo(
         )
         Text(page.title, color = MenuInk, fontWeight = FontWeight.Bold, fontSize = 20.sp)
         page.rules.forEach { Text(it, color = MenuInk, fontSize = 14.sp) }
+        if (!profile.hasKeyboard) {
+            Text("Hold the on-screen direction pad to move and climb. Tap the round jump button.", color = MenuInk, fontSize = 14.sp)
+            MenuButton("Back", false, onBack)
+            return@Column
+        }
         Text(
             "KEYS (FROM CONTROLS)",
             color = ScaffoldColors.Hazard,

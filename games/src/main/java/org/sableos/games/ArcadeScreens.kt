@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -118,6 +119,12 @@ internal fun SnakeScreen() {
         statusLabel = t("score_best", best),
         status = runStatus(!game.alive, paused, game.score.toString()),
         hint = t("arrows_or_the_trackpad_turn"),
+        touchOnlyHint = "Swipe the board or tap a direction to turn the snake.",
+        tallExtras = {
+            if (!LocalDeviceProfile.current.hasKeyboard) {
+                TouchDirections { dx, dy -> if (!paused && game.alive) game = game.turn(dx, dy) }
+            }
+        },
         actions =
             listOf(
                 GameAction(tab = true, label = if (paused) t("resume") else t("pause"), key = "P", active = paused) {
@@ -253,6 +260,25 @@ internal fun BlocksScreen() {
         statusLabel = "level ${game.level} · ${game.lines % 10}/10 rows · next ${ShapeNames[game.next]}",
         status = runStatus(game.over, paused, game.score.toString()),
         hint = t("left_right_move_up_turns"),
+        touchOnlyHint = "Drag left or right to move, tap to turn, or swipe down to drop. Use the buttons for precise moves.",
+        tallExtras = {
+            if (!LocalDeviceProfile.current.hasKeyboard) {
+                TouchDirections { dx, dy ->
+                    if (!paused && !game.over) {
+                        game = when {
+                            dx != 0 -> game.move(dx)
+                            dy < 0 -> game.rotate()
+                            else -> game.fall(random)
+                        }
+                    }
+                }
+                org.sableos.design.SableActionButton(
+                    text = "Drop",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { if (!paused && !game.over) game = game.drop(random) },
+                )
+            }
+        },
         actions =
             listOf(
                 GameAction(tab = true, label = if (paused) t("resume") else t("pause"), key = "P", active = paused) {

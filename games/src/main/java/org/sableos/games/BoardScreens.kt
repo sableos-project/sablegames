@@ -678,6 +678,7 @@ internal fun WordsScreen() {
                 else -> t("type_a_word_enter_guesses")
             },
         hint = t("green_right_place_amber_in"),
+        touchOnlyHint = "Enter a guess on the on-screen keyboard. Tap ↵ to submit and ⌫ to erase.",
         actions = listOf(GameAction(tab = true, label = t("new_label"), key = "Enter", onClick = ::reset)),
         // Phones without a keyboard (the tall layout) type on these keys, coloured by what each letter scored.
         tallExtras = {
@@ -779,7 +780,7 @@ private fun WordsKeys(
                     Box(
                         Modifier
                             .weight(if (wide) 1.5f else 1f)
-                            .height(40.dp)
+                            .height(48.dp)
                             .background(fill, RoundedCornerShape(4.dp))
                             .border(1.dp, if (mark == null) WordsEdge else fill, RoundedCornerShape(4.dp))
                             .clickable { onKey(key) },

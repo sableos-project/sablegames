@@ -129,6 +129,7 @@ internal fun DrawScope.drawHud(
     cam: TbCam,
     m: TextMeasurer,
     keyLabels: List<String>,
+    hasKeyboard: Boolean = true,
 ) {
     val s = cam.s
     val big = s * 0.058f
@@ -155,7 +156,7 @@ internal fun DrawScope.drawHud(
     // A reminder of the controls while you settle in on the first wave.
     if (run.wave == 1 && run.runTime < HINT_SECONDS && run.phase != TbPhase.Draft) {
         val a = (1f - (run.runTime - (HINT_SECONDS - 1.5f)) / 1.5f).coerceIn(0f, 1f)
-        hudText(m, "W A S D MOVE  ·  J L TURN  ·  SPACE FIRE  ·  X DASH", s / 2f, cam.vh * 0.9f, s * 0.03f, Color.White.copy(alpha = a), align = 1)
+        hudText(m, if (hasKeyboard) "W A S D MOVE  ·  J L TURN  ·  SPACE FIRE  ·  X DASH" else "DRAG TO TURN  ·  HOLD MOVE OR FIRE", s / 2f, cam.vh * 0.9f, s * 0.03f, Color.White.copy(alpha = a), align = 1)
     }
     // Toasts and the streak.
     var ty = s * 0.115f

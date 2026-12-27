@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +90,7 @@ internal fun Game2048Screen() {
         statusLabel = "score",
         status = if (stuck) "$score · no moves, N plays again" else score.toString(),
         hint = t("swipe_the_board_or_use"),
+        touchOnlyHint = "Swipe in any direction to slide and merge tiles.",
         actions = listOf(GameAction(tab = true, label = t("new_label"), key = "N", onClick = ::reset)),
         tallExtras = {
             Text(
@@ -112,14 +114,15 @@ private fun Game2048Board(
     board: IntArray,
     onSlide: (Int) -> Unit,
 ) {
-    var dragX = 0f
-    var dragY = 0f
+    val currentSlide by rememberUpdatedState(onSlide)
 
     Surface(
         modifier =
             Modifier
                 .size(side)
                 .pointerInput(Unit) {
+                    var dragX = 0f
+                    var dragY = 0f
                     detectDragGestures(
                         onDragStart = {
                             dragX = 0f
@@ -135,9 +138,9 @@ private fun Game2048Board(
                             }
 
                             if (abs(dragX) > abs(dragY)) {
-                                onSlide(if (dragX < 0f) 0 else 1)
+                                currentSlide(if (dragX < 0f) 0 else 1)
                             } else {
-                                onSlide(if (dragY < 0f) 2 else 3)
+                                currentSlide(if (dragY < 0f) 2 else 3)
                             }
                         },
                         onDrag = { _, dragAmount ->

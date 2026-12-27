@@ -26,10 +26,33 @@ class DisplayProfileTest {
     }
 
     @Test
-    fun landscapeTouchPhoneUsesTheSquareLayout() {
+    fun landscapeTouchPhoneKeepsControlsBesideTheBoard() {
         val landscape = DisplayProfile(890f, 411f, touchFirst = true)
         assertEquals(ScreenShape.Square, landscape.shape)
         assertEquals(SizeClass.Expanded, landscape.sizeClass)
+        assertTrue(landscape.controlsBesideBoard)
+        assertEquals(320f, landscape.touchControlWidthDp, 0f)
+    }
+
+    @Test
+    fun touchOnlySquareAndSmallWindowsKeepTheControlPanel() {
+        val square = DisplayProfile(411f, 411f, touchFirst = true)
+        assertEquals(ScreenShape.Square, square.shape)
+        assertFalse(square.controlsBesideBoard)
+        assertTrue(square.bigTargets)
+        assertEquals(205.5f, square.touchControlMaxHeightDp, 0f)
+        val narrow = DisplayProfile(320f, 260f, touchFirst = true)
+        assertFalse(narrow.controlsBesideBoard)
+        assertEquals(130f, narrow.touchControlMaxHeightDp, 0f)
+        assertFalse(DisplayProfile(890f, 411f, touchFirst = false).controlsBesideBoard)
+    }
+
+    @Test
+    fun theTouchBoardFitsTheActualMeasuredPlayArea() {
+        assertEquals(320f, DisplayProfile(320f, 580f, true).touchBoardSideDp, 0f)
+        assertEquals(230f, DisplayProfile(510f, 230f, true).touchBoardSideDp, 0f)
+        assertEquals(560f, DisplayProfile(1000f, 1200f, true).touchBoardSideDp, 0f)
+        assertEquals(0f, DisplayProfile(320f, 0f, true).touchBoardSideDp, 0f)
     }
 
     @Test
@@ -44,11 +67,13 @@ class DisplayProfileTest {
         assertFalse(DeviceProfile.Other.hasKeyboard)
         assertTrue(DeviceProfile.Q25.hasKeyboard)
         assertTrue(DeviceProfile.KeyboardNoArrows.hasKeyboard)
+        assertTrue(DeviceProfile.KeyboardWithArrows.hasKeyboard)
     }
 
     @Test
     fun touchHintsNeverNameKeys() {
         assertEquals(TOUCH_HINT, touchHint("Arrows move, Enter or Space places a disc."))
         assertEquals("Tap turns, swipes move.", touchHint("Tap turns, swipes move."))
+        assertEquals(TOUCH_HINT, touchHint("Swipe or use arrows and Enter."))
     }
 }

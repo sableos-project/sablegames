@@ -46,6 +46,18 @@ class ConsoleKeysTest {
     }
 
     @Test
+    fun bundledTouchActionsSendTheSameNamesAsThePhysicalKeys() {
+        assertEquals(listOf("n", "m"), ConsoleKeys.touchActions("ball_maze").map { it.second })
+        assertEquals(listOf("u"), ConsoleKeys.touchActions("sokoban_tilt").map { it.second })
+        assertEquals(listOf("r"), ConsoleKeys.touchActions("sky_roll").map { it.second })
+        listOf("ramp_rush", "tilt_circuit", "tilt_racer").forEach {
+            assertEquals(listOf("c"), ConsoleKeys.touchActions(it).map { action -> action.second })
+        }
+        assertTrue(ConsoleKeys.touchActions("motion_2048").isEmpty())
+        assertTrue(ConsoleKeys.touchActions("tilt_maze").isEmpty())
+    }
+
+    @Test
     fun backReachesTheScreenOnlyThroughTheBackDispatcher() {
         // The Titan 2's Back key went back twice: once as a key, once from the back dispatcher.
         assertFalse(ConsoleKeys.toScreen(KeyEvent.KEYCODE_BACK))
