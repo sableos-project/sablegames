@@ -213,12 +213,13 @@ private fun TouchPlayLayout(
     board: @Composable (Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val display = DisplayProfile(maxWidth.value, maxHeight.value, touchFirst = true)
+        val availableHeight = maxHeight
+        val display = DisplayProfile(maxWidth.value, availableHeight.value, touchFirst = true)
         if (display.controlsBesideBoard) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 TouchBoard(Modifier.weight(1f).fillMaxSize(), board)
                 TouchPanel(
-                    Modifier.width(display.touchControlWidthDp.dp).heightIn(max = maxHeight),
+                    Modifier.width(display.touchControlWidthDp.dp).heightIn(max = availableHeight),
                     actions,
                     hint,
                     colors,

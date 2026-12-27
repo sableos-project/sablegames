@@ -48,9 +48,11 @@ Suggested device matrix (use the debug variants first; no destructive data reset
 
 | Device/window | Input | Required checks |
 | --- | --- | --- |
-| Samsung S25 Ultra or another keyboardless Android phone, portrait | Touch | All native games and all eight bundled Console games; especially Sudoku entry, Words typing, timed control holds, cards and Ludo |
-| Same phone, landscape | Touch | Canvas fits; controls remain reachable; rotate mid-run and check held input releases |
-| Square/resizable/foldable window and tablet | Touch | No clipping of the playfield or loss of touch actions; short panel scroll independent of board |
+| Google Pixel 7, portrait | Touch | All native games and all eight bundled Console games; especially Sudoku entry, Words typing, timed control holds, cards and Ludo |
+| Google Pixel 7, landscape | Touch | Canvas fits; controls remain reachable; rotate mid-run and check held input releases |
+| Galaxy Z Fold6, cover display | Touch | Narrow layout, touch targets, canvas fit and no lost controls |
+| Galaxy Z Fold6, inner display and fold/unfold | Touch | Resize active and paused games between displays; keep state, release held input, no clipping or loss of touch actions |
+| Square/resizable window and tablet | Touch | No clipping of the playfield or loss of touch actions; short panel scroll independent of board |
 | Titan 2 / Zinwa Q25 / P26 | Hardware keys / trackpad | Existing keymaps, compact bar, pause, continue, settings and game progress intact |
 | Touch phone with keyboard attached/detached | Mixed | Configuration changes while a run is open; appropriate controls and no stuck input |
 
