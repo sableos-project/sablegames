@@ -42,6 +42,8 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,12 +85,11 @@ private const val AIM_STEP = 1f
 private const val POWER_STEP = 2f
 private const val DRAG_DEGREES_PER_BOARD = 108f
 private const val DRAG_POWER_PER_BOARD = 180f
-private const val PREVIEW_TIME = 1.1f
-private const val PREVIEW_DOTS = 11
 private const val PULL_BACK = 1.6f
 
 /** In flight the camera keeps the melon this share of the view from the left. */
 private const val FOLLOW_AT = 0.35f
+private val AimMarker = Color(0xFFFF3657)
 private val SeedWon = Color(0xFFFFF1C1)
 private val SeedEmpty = Color(0x33FFFFFF)
 
@@ -101,7 +102,6 @@ private const val TARGET_HEIGHT = 0.3f
 private const val TARGET_MARGIN = 1.5f
 private const val TARGET_GROUND = 1f
 private const val TARGET_MIN_HIGH = 6f
-private const val TARGET_DOT_TIME = 0.04f
 
 private val SelectField = Color(0xFF1C2331)
 private val SelectCell = Color(0xFF141A26)
@@ -253,7 +253,7 @@ internal fun MelonsScreen() {
                         else -> {
                             cameraX
                         }
-                    }.coerceIn(0f, MelonsWorld.STAGE_W - viewW)
+                    }.coerceIn(0f, (MelonsWorld.STAGE_W - viewW).coerceAtLeast(0f))
                 cameraX += (target - cameraX) * (CAMERA_EASE * dt).coerceAtMost(1f)
                 if (world.phase == MelonPhase.Cleared && !recorded) {
                     recorded = true
@@ -425,9 +425,9 @@ internal fun MelonsScreen() {
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) {
-                Canvas(Modifier.fillMaxSize()) {
+                Canvas(Modifier.fillMaxSize().semantics { contentDescription = "Bitter Melons playfield" }) {
                     // Reading the frame count makes the canvas redraw as the world moves.
-                    if (frame >= 0) drawWorld(world, cameraX, sprites)
+                    if (frame >= 0) drawWorld(world, cameraX, sprites, intro <= 0f && !peek)
                 }
             }
         }
@@ -439,21 +439,31 @@ private fun DrawScope.drawWorld(
     world: MelonsWorld,
     cameraX: Float,
     sprites: MelonsSprites,
+    fullAim: Boolean,
 ) {
-    // VIEW metres fit the shorter side; a wider board shows more of the stage, a taller one more sky.
-    val m = minOf(size.width, size.height) / VIEW
+    if (size.width <= 0f || size.height <= 0f) return
+    val trajectory = if (world.phase == MelonPhase.Aiming && world.melonsLeft > 0) world.aimTrajectory() else null
+    // During ordinary aiming, fit the sling, trajectory apex, endpoint and target into the actual window.
+    // Look/intro preserve the target camera and flying preserves normal follow-camera behaviour.
+    val aimView = if (fullAim && trajectory != null) {
+        MelonAimViewport.fit(size.width, size.height, trajectory.points, world.level.fortX, world.level.fortEnd)
+    } else {
+        null
+    }
+    val m = aimView?.scale ?: (minOf(size.width, size.height) / VIEW)
     val viewW = size.width / m
+    val left = aimView?.left ?: cameraX.coerceIn(0f, (MelonsWorld.STAGE_W - viewW).coerceAtLeast(0f))
     val top = VIEW_BOTTOM + size.height / m
 
     fun at(
         x: Float,
         y: Float,
-    ) = Offset((x - cameraX) * m, (top - y) * m)
+    ) = Offset((x - left) * m, (top - y) * m)
 
     val degreesOf = { radians: Float -> -radians * 180f / PI.toFloat() }
     val groundY = at(0f, 0f).y
     val level = world.level
-    background(sprites, level.world, cameraX, MelonsWorld.STAGE_W - viewW, groundY)
+    background(sprites, level.world, left, (MelonsWorld.STAGE_W - viewW).coerceAtLeast(0f), groundY)
 
     // The melons fired so far set the next one's rage: the last melons of a level are the angriest.
     val fired = level.melons - world.melonsLeft
@@ -467,10 +477,6 @@ private fun DrawScope.drawWorld(
     if (world.phase == MelonPhase.Aiming && world.melonsLeft > 0) {
         val pull = PULL_BACK * world.power / 100f
         val pouch = at(MelonsWorld.SLING_X - cos(rad) * pull, MelonsWorld.SLING_Y - sin(rad) * pull)
-        for (i in 1..PREVIEW_DOTS) {
-            val (px, py) = world.preview(PREVIEW_TIME * i / PREVIEW_DOTS)
-            drawCircle(MelonsArt.Ink.copy(alpha = 0.6f), m * 0.16f, at(px, py))
-        }
         val kind = world.loaded ?: MelonKind.Bitter
         melon(sprites, pouch, kind.r * m, 0f, MelonPose.Ready, rage(level, fired), kind)
         band(left, right, pouch, m)
@@ -478,6 +484,8 @@ private fun DrawScope.drawWorld(
 
     drawFans(world, sprites, m, ::at)
     drawPieces(world, sprites, m, flyingRage, ::at)
+    // Draw after the targets so the predicted first contact remains legible over the structure.
+    trajectory?.let { arc -> drawAimArc(arc, m, ::at) }
 
     for (blast in world.blasts) {
         val t = blast.age / MelonsWorld.BLAST_TIME
@@ -504,8 +512,10 @@ private fun DrawScope.drawWorld(
     }
 
     // While aiming with the structure off screen, a live view of it sits top right, with its distance.
-    if (world.phase == MelonPhase.Aiming && world.level.fortX > cameraX + viewW) {
-        targetView(world, sprites, m, viewW)
+    if (trajectory != null && aimView == null &&
+        (world.level.fortEnd > left + viewW || trajectory.end.x !in left..(left + viewW))
+    ) {
+        targetView(world, sprites, m, viewW, trajectory)
     }
 
     // The melons still to fire, bottom left.
@@ -658,13 +668,14 @@ private fun DrawScope.targetView(
     sprites: MelonsSprites,
     m: Float,
     viewW: Float,
+    trajectory: MelonAimTrajectory,
 ) {
     val level = world.level
     val standing = world.pieces.filter { it.kind != PieceKind.Melon && it.kind != PieceKind.Seed }
     val high = standing.maxOfOrNull { it.y + maxOf(it.w, it.h) / 2 } ?: TARGET_MIN_HIGH
-    val x0 = level.fortX - TARGET_MARGIN
-    val x1 = level.fortEnd + TARGET_MARGIN
-    val y1 = maxOf(high, TARGET_MIN_HIGH) + TARGET_MARGIN
+    val x0 = minOf(level.fortX, trajectory.end.x) - TARGET_MARGIN
+    val x1 = maxOf(level.fortEnd, trajectory.end.x) + TARGET_MARGIN
+    val y1 = maxOf(high, TARGET_MIN_HIGH, trajectory.end.y) + TARGET_MARGIN
     val boxW = size.width * TARGET_WIDTH
     val boxH = size.height * TARGET_HEIGHT
     val k = minOf(boxW / (x1 - x0), boxH / (y1 + TARGET_GROUND))
@@ -683,7 +694,7 @@ private fun DrawScope.targetView(
             boxW,
             boxH,
             ground,
-            fortCamera(level, viewW) / (MelonsWorld.STAGE_W - viewW),
+            fortCamera(level, viewW) / (MelonsWorld.STAGE_W - viewW).coerceAtLeast(1f),
         )
 
         fun inBox(
@@ -692,36 +703,7 @@ private fun DrawScope.targetView(
         ) = Offset(originX + x * k, ground - y * k)
         drawFans(world, sprites, k, ::inBox)
         drawPieces(world, sprites, k, 0, ::inBox)
-        // The aimed arc across the window, and a ring where the melon first meets the structure or the ground.
-        val (time, landX, landY) = world.landing()
-        val windowX = (left - originX) / k
-        var t = 0f
-        while (t < time) {
-            val (px, py) = world.preview(t)
-            if (px >= windowX) drawCircle(MelonsArt.Ink.copy(alpha = 0.75f), m * 0.1f, inBox(px, py))
-            t += TARGET_DOT_TIME
-        }
-        val ring = inBox(landX, landY)
-        val radius = maxOf(MelonsWorld.MELON_R * k, m * 0.5f)
-        drawCircle(MelonsArt.Ink, radius, ring, style = Stroke(m * 0.24f))
-        drawCircle(MelonsArt.Red, radius, ring, style = Stroke(m * 0.14f))
-        drawLine(MelonsArt.Red, ring - Offset(radius * 1.5f, 0f), ring + Offset(radius * 1.5f, 0f), m * 0.08f)
-        drawLine(MelonsArt.Red, ring - Offset(0f, radius * 1.5f), ring + Offset(0f, radius * 1.5f), m * 0.08f)
-        // A shot that comes down before the structure or past it shows a red chevron at that edge.
-        if (landX < x0 || landX > x1) {
-            val pointsLeft = landX < x0
-            val x = if (pointsLeft) left + m * 0.3f else left + boxW - m * 0.3f
-            val y = top + boxH / 2
-            val dx = if (pointsLeft) m * 0.7f else -m * 0.7f
-            val chevron =
-                Path().apply {
-                    moveTo(x, y)
-                    lineTo(x + dx, y - m * 0.6f)
-                    lineTo(x + dx, y + m * 0.6f)
-                    close()
-                }
-            drawPath(chevron, MelonsArt.Red)
-        }
+        drawAimArc(trajectory, k, ::inBox)
     }
     drawRect(MelonsArt.Ink, Offset(left, top), box, style = Stroke(m * 0.12f))
     drawRect(MelonsArt.Yellow, Offset(left, top), box, style = Stroke(m * 0.05f))
@@ -733,11 +715,40 @@ private fun DrawScope.targetView(
     )
 }
 
+/** A contrasting dotted flight path and labelled predicted endpoint. */
+private fun DrawScope.drawAimArc(
+    trajectory: MelonAimTrajectory,
+    scale: Float,
+    at: (Float, Float) -> Offset,
+) {
+    val dot = (scale * 0.14f).coerceIn(2f, 6f)
+    trajectory.points.drop(1).dropLast(1).forEach { (x, y) ->
+        val point = at(x, y)
+        drawCircle(Color.White.copy(alpha = 0.9f), dot + 1f, point)
+        drawCircle(MelonsArt.Ink, dot, point)
+    }
+    val end = trajectory.end
+    val centre = at(end.x, end.y)
+    val radius = (scale * 0.65f).coerceIn(8f, 22f)
+    drawCircle(Color.White, radius, centre, style = Stroke(5f))
+    drawCircle(AimMarker, radius, centre, style = Stroke(2.5f))
+    drawLine(AimMarker, centre - Offset(radius * 1.4f, 0f), centre + Offset(radius * 1.4f, 0f), 2f)
+    drawLine(AimMarker, centre - Offset(0f, radius * 1.4f), centre + Offset(0f, radius * 1.4f), 2f)
+    val label = when (end.kind) {
+        MelonAimEndKind.Impact -> "Impact"
+        MelonAimEndKind.StageEdge -> "Stage edge"
+        MelonAimEndKind.Horizon -> "Preview limit"
+    }
+    if (centre.x in radius..(size.width - radius) && centre.y in radius..(size.height - radius)) {
+        popup(label, centre - Offset(0f, radius * 2.2f), (scale * 0.85f).coerceIn(12f, 26f), 1f)
+    }
+}
+
 /** The camera that frames a level's structure, for a view [viewW] metres across. */
 private fun fortCamera(
     level: MelonLevel,
     viewW: Float,
-) = ((level.fortX + level.fortEnd - viewW) / 2).coerceIn(0f, MelonsWorld.STAGE_W - viewW)
+) = ((level.fortX + level.fortEnd - viewW) / 2).coerceIn(0f, (MelonsWorld.STAGE_W - viewW).coerceAtLeast(0f))
 
 /** The cursor's world's nine levels in a 3 x 3 grid, with the seeds won on each; locked levels are dimmed. */
 @Composable

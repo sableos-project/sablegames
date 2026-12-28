@@ -237,24 +237,46 @@ internal class MelonsWorld(
             if (inside) fan.lift.toDouble() else 0.0
         }.toFloat()
 
-    /**
-     * Where and when the aimed shot first meets a standing block, enemy or battery, or the ground: its flight
-     * time and the melon's centre then. The flight is the plain arc of [preview]; pieces are taken as upright
-     * boxes, which they are until something hits them.
-     */
-    fun landing(): Triple<Float, Float, Float> {
+    /** First contact prediction, using the loaded melon's radius and the current obstacle positions. */
+    private fun predictedEnd(): MelonAimEnd {
         val targets = pieces.filter { !it.dead && it.kind != PieceKind.Melon && it.kind != PieceKind.Seed }
-        var t = 0f
-        while (t < LANDING_MAX_TIME) {
-            t += STEP
+        val radius = loaded?.r ?: MELON_R
+        val steps = (LANDING_MAX_TIME / STEP).toInt()
+        for (step in 1..steps) {
+            val t = step * STEP
             val (x, y) = preview(t)
-            val hit =
-                y <= MELON_R || x >= STAGE_W ||
-                    targets.any { if (it.kind == PieceKind.Shield) onRing(it, x, y) else touches(it, x, y) }
-            if (hit) return Triple(t, x, y.coerceAtLeast(MELON_R))
+            if (y <= radius) return MelonAimEnd(t, x, radius, MelonAimEndKind.Impact)
+            if (x >= STAGE_W) return MelonAimEnd(t, STAGE_W, y, MelonAimEndKind.StageEdge)
+            if (targets.any { if (it.kind == PieceKind.Shield) onRing(it, x, y, radius) else touches(it, x, y, radius) }) {
+                return MelonAimEnd(t, x, y, MelonAimEndKind.Impact)
+            }
         }
-        val (x, y) = preview(t)
-        return Triple(t, x, y)
+        val (x, y) = preview(LANDING_MAX_TIME)
+        return MelonAimEnd(LANDING_MAX_TIME, x, y, MelonAimEndKind.Horizon)
+    }
+
+    /** Retain the original landing API for callers and tests. */
+    fun landing(): Triple<Float, Float, Float> = predictedEnd().let { Triple(it.time, it.x, it.y) }
+
+    private var cachedAimKey: Triple<Float, Float, Int>? = null
+    private var cachedAimAt = -1f
+    private var cachedTrajectory: MelonAimTrajectory? = null
+
+    /** Bounded arc samples including the exact predicted endpoint, not merely the opening second.
+     * An aim change is immediate; moving bodies refresh at most ten times a second to avoid
+     * repeating hundreds of collision checks on every render frame.
+     */
+    fun aimTrajectory(): MelonAimTrajectory {
+        val key = Triple(angle, power, shots)
+        cachedTrajectory?.let { if (cachedAimKey == key && time - cachedAimAt < 0.1f) return it }
+        val end = predictedEnd()
+        val count = kotlin.math.ceil(end.time / 0.10f).toInt().coerceIn(1, 80)
+        val points = (0 until count).map { preview(end.time * it / count) } + (end.x to end.y)
+        return MelonAimTrajectory(points, end).also {
+            cachedAimKey = key
+            cachedAimAt = time
+            cachedTrajectory = it
+        }
     }
 
     /** Whether a melon centred at [x], [y] touches [piece], taken as a box turned by its angle. */
@@ -262,6 +284,7 @@ internal class MelonsWorld(
         piece: MelonPiece,
         x: Float,
         y: Float,
+        radius: Float,
     ): Boolean {
         val c = cos(-piece.angle)
         val s = sin(-piece.angle)
@@ -269,7 +292,7 @@ internal class MelonsWorld(
         val dy = y - piece.y
         val lx = dx * c - dy * s
         val ly = dx * s + dy * c
-        return abs(lx) <= piece.w / 2 + MELON_R && abs(ly) <= piece.h / 2 + MELON_R
+        return abs(lx) <= piece.w / 2 + radius && abs(ly) <= piece.h / 2 + radius
     }
 
     /** Whether a melon centred at [x], [y] touches a shield's ring, outside its gap as the ring is turned now. */
@@ -277,11 +300,12 @@ internal class MelonsWorld(
         shield: MelonPiece,
         x: Float,
         y: Float,
+        radius: Float,
     ): Boolean {
         val r = shield.w / 2
         val dx = x - shield.x
         val dy = y - shield.y
-        if (abs(hypot(dx, dy) - r) > MELON_R + RING_T) return false
+        if (abs(hypot(dx, dy) - r) > radius + RING_T) return false
         if (shield.gapDegrees <= 0f) return true
         val at = (atan2(dy, dx) - shield.angle) * 180f / PI.toFloat()
         val fromGap = abs(((at - GAP_AT) % 360f + 540f) % 360f - 180f)

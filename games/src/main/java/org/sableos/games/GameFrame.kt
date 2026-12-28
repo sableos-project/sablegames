@@ -36,6 +36,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -125,6 +127,7 @@ internal fun GameFrame(
     actions: List<GameAction>,
     touchOnlyHint: String? = null,
     touchCanvas: TouchCanvas = TouchCanvas.Square,
+    fixedTouchControls: Boolean = false,
     tallExtras: @Composable ColumnScope.() -> Unit = {},
     board: @Composable (side: Dp) -> Unit,
 ) {
@@ -162,6 +165,7 @@ internal fun GameFrame(
                         TouchPlayLayout(
                             actions = buttons,
                             canvas = touchCanvas,
+                            fixedControls = fixedTouchControls,
                             extras = tallExtras,
                             board = board,
                         )
@@ -236,6 +240,7 @@ internal fun GameFrame(
 private fun TouchPlayLayout(
     actions: List<GameAction>,
     canvas: TouchCanvas,
+    fixedControls: Boolean,
     extras: @Composable ColumnScope.() -> Unit,
     board: @Composable (Dp) -> Unit,
 ) {
@@ -248,9 +253,10 @@ private fun TouchPlayLayout(
             TouchBoard(Modifier.weight(1f).fillMaxWidth(), canvas, board)
             TouchPanel(
                 modifier = Modifier.widthIn(max = panelWidth).fillMaxWidth()
-                    .heightIn(max = display.touchControlMaxHeightDp.dp),
+                    .then(if (fixedControls) Modifier else Modifier.heightIn(max = display.touchControlMaxHeightDp.dp)),
                 actions = actions,
                 columns = columns,
+                scroll = !fixedControls,
                 extras = extras,
             )
         }
@@ -263,7 +269,7 @@ private fun TouchBoard(modifier: Modifier, canvas: TouchCanvas, board: @Composab
         val width = if (canvas == TouchCanvas.Square) minOf(maxWidth, DisplayProfile.TABLET_COLUMN_DP.dp) else maxWidth
         val side = minOf(width, maxHeight)
         if (side > 0.dp) {
-            Box(Modifier.width(width).height(maxHeight).clipToBounds(), contentAlignment = Alignment.Center) {
+            Box(Modifier.width(width).height(maxHeight).clipToBounds().semantics { contentDescription = "Game board" }, contentAlignment = Alignment.Center) {
                 CompositionLocalProvider(LocalBoardWidth provides width) {
                     board(side)
                 }
@@ -277,10 +283,11 @@ private fun TouchPanel(
     modifier: Modifier,
     actions: List<GameAction>,
     columns: Int,
+    scroll: Boolean,
     extras: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier.verticalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        modifier.then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(horizontal = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         extras()

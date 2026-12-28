@@ -1,0 +1,15 @@
+{
+  "approved_by": "REPLACE_WITH_OWNER_APPROVAL",
+  "device_model": "Pixel 7",
+  "cases": [
+    {
+      "id": "sudoku-stable-actions",
+      "reference": "owner-approved-sudoku-pause.png",
+      "reference_sha256": "REPLACE_WITH_SHA256_OF_APPROVED_PNG",
+      "actual": "sudoku-paused.png",
+      "crop": [0, 0, 100, 100],
+      "pixel_delta": 8,
+      "max_changed_fraction": 0.01
+    }
+  ]
+}

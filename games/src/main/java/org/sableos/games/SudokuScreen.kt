@@ -178,24 +178,30 @@ internal fun SudokuScreen() {
     GameFrame(
         title = "sudoku",
         subtitle = t("a_focused_number_puzzle"),
-        statusLabel = "puzzle",
+        statusLabel = if (notesMode) "Notes ON" else "puzzle",
+        fixedTouchControls = true,
         status = status,
         hint = t("arrows_move_1_9_or"),
         touchOnlyHint = "Tap a cell, then a digit. Turn on Notes to add or remove candidates.",
         actions =
             listOf(
-                GameAction(label = "Notes", key = "", active = notesMode) { notesMode = !notesMode },
+                GameAction(label = if (notesMode) "Notes ON" else "Notes OFF", key = "", active = notesMode) { notesMode = !notesMode },
                 GameAction(label = t("undo"), key = "U", onClick = ::undo),
                 GameAction(label = t("erase"), key = "Del", onClick = ::erase),
                 GameAction(tab = true, label = t("new_label"), key = "N", onClick = ::reset),
             ),
         tallExtras = {
-            val digits = 1..9
-            val rows = if (LocalDeviceProfile.current.hasKeyboard) listOf(digits.toList()) else digits.chunked(3)
-            rows.forEach { row ->
-                Row(Modifier.fillMaxWidth()) {
-                    row.forEach { value ->
-                        SudokuNumberKey(value, Modifier.weight(1f), onClick = { if (notesMode) candidate(value) else setValue(value) })
+            val keyboard = LocalDeviceProfile.current.hasKeyboard
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val digits = 1..9
+                val rows = if (keyboard || maxWidth >= 440.dp) listOf(digits.toList()) else digits.chunked(3)
+                Column(Modifier.fillMaxWidth()) {
+                    rows.forEach { row ->
+                        Row(Modifier.fillMaxWidth()) {
+                            row.forEach { value ->
+                                SudokuNumberKey(value, Modifier.weight(1f), onClick = { if (notesMode) candidate(value) else setValue(value) })
+                            }
+                        }
                     }
                 }
             }
@@ -317,7 +323,7 @@ private fun RowScope.SudokuCell(
                 .aspectRatio(1f)
                 .semantics {
                     contentDescription = "Row ${row + 1}, column ${col + 1}" +
-                        if (cell == '0') ", candidates ${candidates.joinToString()}" else ", $cell"
+                        if (cell == '0') ", candidates ${candidates.joinToString().ifEmpty { "none" }}" else ", $cell"
                 },
         shape = RectangleShape,
         color = container,
@@ -373,7 +379,7 @@ private fun SudokuNumberKey(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = 48.dp).semantics { contentDescription = "Digit $value" },
         shape = MaterialTheme.shapes.extraSmall,
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.primary,

@@ -223,7 +223,7 @@ internal object MelonsArt {
     ) {
         val image = sprites.world(world)
         val path = pathTop(world)
-        val k = maxOf(groundY / (path * image.height), size.height / image.height)
+        val k = MelonAimViewport.backgroundScale(size.width, size.height, groundY, image.width, image.height, path)
         val width = image.width * k
         val slack = (width - size.width).coerceAtLeast(0f)
         val shift = if (maxCameraX > 0f) slack * (cameraX / maxCameraX).coerceIn(0f, 1f) else 0f
@@ -246,7 +246,7 @@ internal object MelonsArt {
     ) {
         val image = sprites.world(world)
         val path = pathTop(world)
-        val k = maxOf((groundY - top) / (path * image.height), height / image.height)
+        val k = MelonAimViewport.backgroundScale(width, height, groundY - top, image.width, image.height, path)
         val w = image.width * k
         val shift = (w - width).coerceAtLeast(0f) * slide.coerceIn(0f, 1f)
         sprite(image, left - shift, groundY - path * image.height * k, w, image.height * k)

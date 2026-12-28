@@ -5,6 +5,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
+import android.view.WindowManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalConfiguration
@@ -67,6 +71,25 @@ internal fun TouchGameOrientation(id: String) {
 @Composable
 internal fun TouchImmersive(playing: Boolean) {
     val activity = LocalContext.current.activity() ?: return
+    val lifecycle = (activity as? LifecycleOwner)?.lifecycle
+    // Keep-awake follows active play, not touch/keyboard mode or system-bar visibility.
+    DisposableEffect(activity, lifecycle, playing) {
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        fun update() {
+            if (playing && lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true) {
+                activity.window.addFlags(flag)
+            } else {
+                activity.window.clearFlags(flag)
+            }
+        }
+        val observer = LifecycleEventObserver { _, _ -> update() }
+        lifecycle?.addObserver(observer)
+        update()
+        onDispose {
+            lifecycle?.removeObserver(observer)
+            activity.window.clearFlags(flag)
+        }
+    }
     val enabled = playing && !LocalDeviceProfile.current.hasKeyboard
     DisposableEffect(activity, enabled) {
         val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)

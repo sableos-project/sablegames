@@ -40,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -289,7 +291,7 @@ internal fun ColumnScope.PlayScreen(
             }
 
             else -> {
-                val canvasModifier = Modifier.fillMaxSize().then(
+                val canvasModifier = Modifier.fillMaxSize().semantics { contentDescription = "Lua playfield" }.then(
                     if (touchFirst && tiltGame && ConsoleKeys.isBundledMotion(m.id)) {
                         Modifier.onSizeChanged { px ->
                             if (px.height > 0) session.resize(px.width.toDouble() / px.height)

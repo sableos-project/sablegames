@@ -108,3 +108,24 @@ clears the notes in that cell; starting a new puzzle clears all notes.
   horizontal scroll, action visibility, keyboard-free instructions, restart and exit.
 - Preserve existing Android, security, and Sonar gates. Physical validation and any outstanding
   UI refinements are required before merge; a static source review is not a device test.
+
+## D09–D16 — consolidated physical QA candidate
+
+- D09: The existing gameplay-window controller now requests KEEP_SCREEN_ON independently of
+  keyboard/touch mode while the activity is resumed and the shell/Console play session is active;
+  pause, menu departure and background lifecycle release it. No wake lock or device setting is used.
+- D10/D11: Bitter Melons uses the predicted first contact with the loaded melon radius and the
+  current obstacles/fans, samples through the endpoint (with distinct stage-edge/time-limit cases),
+  fits the aim viewport and shows a high-contrast endpoint; the background covers both axes while
+  retaining the ground alignment. Look/intro and flight-camera behavior are retained. Prediction is
+  approximate and does not simulate later bounces or moving obstacles' future positions.
+- D12: Sudoku opts into a fixed touch control panel for all nine digits, Notes ON/OFF, Undo and Erase;
+  a wide window uses one digit row. Physical modifiers continue to toggle candidates. Other games'
+  scrolling control panels remain unchanged. Pixel 7 acceptance is required.
+- D13–D16: See [physical QA automation](../tools/qa/README.md) for the Mac-host ADB runner, eight
+  bundled titles, evidence and visual regression comparator. Game interactions can alter test scores;
+  no app data is cleared. These checks are not a substitute for actual sensor, foldable, multi-touch,
+  key hardware or visual review. The runner intentionally distinguishes PASS, REVIEW, FAIL and BLOCKED.
+
+No CI, signing, manifest or dependency configuration is modified by this candidate. Do not merge or
+publish until actual Android compilation, existing CI/security/quality gates and physical acceptance.
