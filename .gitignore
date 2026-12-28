@@ -11,3 +11,6 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+
+# Local physical QA: signed APKs, device evidence and owner-approved images.
+/.sable-qa/

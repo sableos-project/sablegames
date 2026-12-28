@@ -20,6 +20,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Callable
 
+import qa_workspace as qa
+
 PREFIX = "org.sableos.games."
 FLAVORS = ("blocks", "bricks", "cards", "console", "game2048", "gravelgears", "gridrunner", "installer", "ludo", "mahjong", "melons", "minesweeper", "reversi", "scaffold", "snake", "snakesladders", "solitaire", "sudoku", "tartarus", "words")
 LUA_GAMES = ("Ball Maze", "Motion 2048", "Ramp Rush", "Sky Roll", "Sokoban Tilt", "Tilt Circuit", "Tilt Maze", "Tilt Racer")
@@ -549,19 +551,29 @@ class Runner:
 
 
 def validate_apks(directory: Path, version: str, expected_commit: str) -> dict[str, Path]:
-    if (directory / "SOURCE_COMMIT.txt").read_text().strip() != expected_commit:
+    qa.directory(directory)
+    if qa.file(directory / "SOURCE_COMMIT.txt").read_text().strip() != expected_commit:
         raise Blocked("Signed APKs are not from current local commit")
     records = {}
-    for line in (directory / "SHA256SUMS.txt").read_text().splitlines():
+    for line in qa.file(directory / "SHA256SUMS.txt").read_text().splitlines():
         m = re.fullmatch(r"([0-9a-fA-F]{64})\s+\*?(?:\./)?([^/]+\.apk)", line)
         if not m or m.group(2) in records:
             raise Blocked("Unreadable or duplicate APK checksum record")
         records[m.group(2)] = m.group(1).lower()
-    expected = {f: directory / f"sable-{f}-{version}.apk" for f in FLAVORS}
-    if set(records) != {p.name for p in expected.values()}:
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise Blocked("Expected a numeric release version (x.y.z)")
+    # Version and receipt fields are names for equality checks, never paths.
+    # Every actual Path is obtained from the fixed, local APK directory.
+    expected_names = {f: f"sable-{f}-{version}.apk" for f in FLAVORS}
+    if set(records) != set(expected_names.values()):
         raise Blocked("Signed APK checksum inventory is not the expected 20 flavors")
+    staged = {entry.name: qa.file(entry) for entry in directory.iterdir()
+              if entry.suffix == ".apk"}
+    if set(staged) != set(expected_names.values()):
+        raise Blocked("Staged APK inventory is not the expected 20 flavors")
+    expected = {flavor: staged[name] for flavor, name in expected_names.items()}
     for path in expected.values():
-        if not path.is_file() or sha256(path) != records[path.name]:
+        if sha256(path) != records[path.name]:
             raise Blocked(f"Checksum mismatch: {path.name}")
     return expected
 
@@ -569,10 +581,8 @@ def validate_apks(directory: Path, version: str, expected_commit: str) -> dict[s
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True)
-    parser.add_argument("--adb", default="adb")
-    parser.add_argument("--out", type=Path, required=True, help="new evidence directory")
     parser.add_argument("--only", choices=FLAVORS, action="append", help="repeat to select flavors; default all")
-    parser.add_argument("--apk-dir", type=Path, help="optional signed QA directory (20 APKs and checksums)")
+    parser.add_argument("--install-staged", action="store_true", help="install verified APKs from .sable-qa/apks")
     parser.add_argument("--version", default="1.0.1")
     parser.add_argument("--allow-new-runs", action="store_true", help="required; starts game sessions/puzzles and may alter local scores")
     parser.add_argument("--idle-check", action="store_true", help="wait configured timeout + 5s during Sudoku and Motion 2048; never change system settings")
@@ -580,25 +590,29 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if not args.allow_new_runs:
         parser.error("explicit --allow-new-runs required (test interactions can alter progress; no data is cleared)")
-    adb = ADB(args.adb, args.serial)
-    if args.out.exists():
-        parser.error("--out must be a fresh directory, to preserve prior evidence")
-    args.out.mkdir(parents=True)
-    runner = Runner(adb, args.out, args.fresh_session, args.idle_check)
+    # No filesystem paths or executable locations come from command-line arguments.
+    adb = ADB("adb", args.serial)
+    try:
+        root = qa.workspace()
+        out = qa.fresh(root / "actual")
+    except (OSError, ValueError) as exc:
+        print(f"BLOCKED: cannot create a fresh .sable-qa/actual: {exc}", file=sys.stderr)
+        return 2
+    runner = Runner(adb, out, args.fresh_session, args.idle_check)
     try:
         require(adb.call("get-state").strip() == "device", "Selected serial is not connected/authorized")
         model = adb.shell("getprop", "ro.product.model").strip()
         api = adb.shell("getprop", "ro.build.version.sdk").strip()
-        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-        (args.out / "DEVICE.json").write_text(json.dumps({"model": model, "api": api, "commit": commit, "serial": args.serial,
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=qa.REPO_ROOT, text=True).strip()
+        (out / "DEVICE.json").write_text(json.dumps({"model": model, "api": api, "commit": commit, "serial": args.serial,
             "screen_timeout_ms": adb.shell("settings", "get", "system", "screen_off_timeout").strip(),
             "stay_on_while_plugged_in": adb.shell("settings", "get", "global", "stay_on_while_plugged_in").strip()}, indent=2) + "\n")
         started = adb.shell("date", "+%m-%dT%H:%M:%S").strip().replace("T", " ") + ".000"
         if not re.fullmatch(r"\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.000", started):
             raise Blocked("Cannot establish device logcat time boundary")
         selected = tuple(dict.fromkeys(args.only or FLAVORS))
-        if args.apk_dir:
-            apks = validate_apks(args.apk_dir, args.version, commit)
+        if args.install_staged:
+            apks = validate_apks(root / "apks", args.version, commit)
             for flavor in selected:
                 reply = adb.call("install", "-r", str(apks[flavor]), timeout=120)
                 require("Success" in reply, f"Install did not succeed for {flavor}: {reply}")
@@ -625,7 +639,7 @@ def main(argv: list[str] | None = None) -> int:
         runner.report()
         print(f"BLOCKED: {exc}", file=sys.stderr)
         return 2
-    print(f"Evidence: {args.out}")
+    print(f"Evidence: {out}")
     return 2 if any(r.status in ("FAIL", "BLOCKED") for r in runner.results) else (3 if any(r.status == "REVIEW" for r in runner.results) else 0)
 
 

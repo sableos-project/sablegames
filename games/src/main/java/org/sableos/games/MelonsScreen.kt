@@ -452,18 +452,18 @@ private fun DrawScope.drawWorld(
     }
     val m = aimView?.scale ?: (minOf(size.width, size.height) / VIEW)
     val viewW = size.width / m
-    val left = aimView?.left ?: cameraX.coerceIn(0f, (MelonsWorld.STAGE_W - viewW).coerceAtLeast(0f))
+    val cameraLeft = aimView?.left ?: cameraX.coerceIn(0f, (MelonsWorld.STAGE_W - viewW).coerceAtLeast(0f))
     val top = VIEW_BOTTOM + size.height / m
 
     fun at(
         x: Float,
         y: Float,
-    ) = Offset((x - left) * m, (top - y) * m)
+    ) = Offset((x - cameraLeft) * m, (top - y) * m)
 
     val degreesOf = { radians: Float -> -radians * 180f / PI.toFloat() }
     val groundY = at(0f, 0f).y
     val level = world.level
-    background(sprites, level.world, left, (MelonsWorld.STAGE_W - viewW).coerceAtLeast(0f), groundY)
+    background(sprites, level.world, cameraLeft, (MelonsWorld.STAGE_W - viewW).coerceAtLeast(0f), groundY)
 
     // The melons fired so far set the next one's rage: the last melons of a level are the angriest.
     val fired = level.melons - world.melonsLeft
@@ -513,7 +513,7 @@ private fun DrawScope.drawWorld(
 
     // While aiming with the structure off screen, a live view of it sits top right, with its distance.
     if (trajectory != null && aimView == null &&
-        (world.level.fortEnd > left + viewW || trajectory.end.x !in left..(left + viewW))
+        (world.level.fortEnd > cameraLeft + viewW || trajectory.end.x !in cameraLeft..(cameraLeft + viewW))
     ) {
         targetView(world, sprites, m, viewW, trajectory)
     }

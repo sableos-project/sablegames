@@ -1,44 +1,61 @@
 #!/usr/bin/env python3
 """Compare explicitly approved stable crops; never create or update golden screenshots.
+
 Requires Pillow in a local QA environment. Crop coordinates are native screenshot pixels.
+All inputs and results are confined to the fixed local .sable-qa workspace.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
-
-def safe(root: Path, relative: str) -> Path:
-    path = (root / relative).resolve()
-    if not path.is_relative_to(root.resolve()):
-        raise ValueError(f"Unsafe path: {relative}")
-    return path
+import qa_workspace as qa
 
 
-def compare(manifest: Path, actual_dir: Path, output: Path) -> int:
+def png_inventory(root: Path) -> dict[str, Path]:
+    """Discover files in one real directory, without following links or descending."""
+    return {entry.name: qa.file(entry) for entry in qa.directory(root).iterdir()
+            if entry.suffix == ".png"}
+
+
+def selected_png(inventory: dict[str, Path], name: str) -> Path:
+    """Manifest strings are opaque lookup keys, not paths or existence probes."""
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*\.png", name):
+        raise ValueError("Invalid approved PNG name")
+    if name not in inventory:
+        raise ValueError("PNG absent from the local QA inventory")
+    return inventory[name]
+
+
+def compare(baseline_dir: Path, actual_dir: Path, output: Path) -> int:
     from PIL import Image, ImageChops
 
-    config = json.loads(manifest.read_text())
+    qa.directory(baseline_dir)
+    qa.directory(actual_dir)
+    config = json.loads(qa.file(baseline_dir / "manifest.json").read_text())
     if not config.get("approved_by") or not config.get("device_model") or not config.get("cases"):
         raise ValueError("Manifest must identify approving owner, device model and nonempty stable cases")
-    device = json.loads((actual_dir / "DEVICE.json").read_text())
+    device = json.loads(qa.file(actual_dir / "DEVICE.json").read_text())
     if device.get("model") != config["device_model"]:
         raise ValueError("Device model differs from approved baseline")
-    if output.exists():
-        raise ValueError("Output directory must not exist; no evidence is overwritten")
-    output.mkdir(parents=True)
+    references = png_inventory(baseline_dir)
+    actuals = png_inventory(actual_dir)
+    # Resolve no filename from JSON; look up only the existing, non-link PNG inventory.
+    # A case ID is report metadata only, never used as a path.
+    qa.fresh(output)
     results = []
     names = set()
-    for case in config["cases"]:
+    for index, case in enumerate(config["cases"], 1):
         name = case["id"]
-        if not name or Path(name).name != name or name in names:
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", name) or name in names:
             raise ValueError("Invalid/duplicate case id")
         names.add(name)
-        reference = safe(manifest.parent, case["reference"])
-        actual = safe(actual_dir, case["actual"])
+        reference = selected_png(references, case["reference"])
+        actual = selected_png(actuals, case["actual"])
         if hashlib.sha256(reference.read_bytes()).hexdigest() != case["reference_sha256"]:
             raise ValueError(f"Approved baseline hash changed: {name}")
         with Image.open(reference) as r, Image.open(actual) as a:
@@ -56,21 +73,20 @@ def compare(manifest: Path, actual_dir: Path, output: Path) -> int:
             pixels = diff.get_flattened_data() if hasattr(diff, "get_flattened_data") else diff.getdata()
             changed = sum(max(pixel) > pixel_delta for pixel in pixels)
             fraction = changed / (diff.width * diff.height)
-            diff.save(output / f"{name}-diff.png")
-            results.append({"id": name, "status": "PASS" if fraction <= tolerance else "FAIL", "changed_fraction": fraction, "max_changed_fraction": tolerance})
+            diff_name = f"case-{index:03d}-diff.png"
+            diff.save(output / diff_name)
+            results.append({"id": name, "status": "PASS" if fraction <= tolerance else "FAIL", "changed_fraction": fraction, "max_changed_fraction": tolerance, "diff": diff_name})
     (output / "visual-results.json").write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results, indent=2))
     return 1 if any(x["status"] != "PASS" for x in results) else 0
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", required=True, type=Path)
-    parser.add_argument("--actual", required=True, type=Path)
-    parser.add_argument("--out", required=True, type=Path)
-    args = parser.parse_args()
+    parser.parse_args(argv)  # No filesystem parameters are accepted.
     try:
-        return compare(args.manifest, args.actual, args.out)
+        root = qa.workspace()
+        return compare(root / "baseline", root / "actual", root / "visual-results")
     except (ValueError, OSError, ImportError, KeyError, TypeError) as exc:
         print(f"BLOCKED: {exc}", file=sys.stderr)
         return 2
