@@ -131,6 +131,7 @@ internal fun TeenPattiScreen(
     }
 
     GameFrame(
+        touchCanvas = TouchCanvas.Table,
         title = "Teen Patti",
         subtitle = "Practice chips only: they have no value",
         statusLabel = "chips",
@@ -399,6 +400,7 @@ internal fun RummyScreen(
     }
 
     GameFrame(
+        touchCanvas = TouchCanvas.Table,
         title = title,
         subtitle = "Make two sequences, one pure, and sets with the rest",
         statusLabel = "points left",
@@ -646,6 +648,7 @@ internal fun TrickScreen(
     }
 
     GameFrame(
+        touchCanvas = TouchCanvas.Table,
         title = title,
         subtitle = "Round ${game.round + 1} of ${variant.rounds}",
         statusLabel = "you",
@@ -899,6 +902,7 @@ internal fun BluffScreen(random: Random) {
 
     val claimName = IndianCards.rankName(game.claim)
     GameFrame(
+        touchCanvas = TouchCanvas.Table,
         title = "Bluff",
         subtitle = "Get rid of your cards, lie if you must",
         statusLabel = "claim",
@@ -1041,6 +1045,7 @@ internal fun DonkeyScreen(random: Random) {
     }
 
     GameFrame(
+        touchCanvas = TouchCanvas.Table,
         title = "Donkey",
         subtitle = "Pass cards, get four of a kind, grab a spoon",
         statusLabel = "letters",
@@ -1168,6 +1173,7 @@ internal fun GulamChoorScreen(random: Random) {
     }
 
     GameFrame(
+        touchCanvas = TouchCanvas.Table,
         title = "Gulam Choor",
         subtitle = "Don't be left with the odd Jack",
         statusLabel = "pairs out",

@@ -138,6 +138,7 @@ private fun worldOf(index: Int) = MelonsLevels.all.getOrNull(index)?.world ?: 1
 internal fun MelonsScreen() {
     val context = LocalContext.current
     val shell = LocalGameShell.current
+    val touchFirst = !LocalDeviceProfile.current.hasKeyboard
     var progress by remember { mutableStateOf(loadProgress(context)) }
     var levelIndex by remember { mutableIntStateOf(0) }
     var world by remember { mutableStateOf(MelonsWorld(MelonsLevels.all[0])) }
@@ -308,6 +309,7 @@ internal fun MelonsScreen() {
     if (hud.isEmpty()) hud = listOf(world.phase)
     GameFrame(
         title = "Bitter Melons",
+        touchCanvas = TouchCanvas.Flexible,
         subtitle = "Fling angry melons. Topple the AI Slop.",
         statusLabel =
             if (selecting) {
@@ -367,17 +369,31 @@ internal fun MelonsScreen() {
                 }
             },
         hint = "Up and down aim, left and right set the power",
-        touchOnlyHint = "Drag on the board to aim and set the power; tap to fling.",
+        touchOnlyHint = "Drag to aim and set power, then tap Fire.",
         actions =
             listOf(
                 GameAction(tab = true, label = if (paused) "Resume" else "Pause", key = "P", active = paused) {
                     paused = !paused && !selecting
                 },
-                GameAction(label = "Look", key = "V", active = peek) {
+                GameAction(label = if (peek) "Return" else "Look", key = "V", active = peek) {
                     if (!selecting && world.phase == MelonPhase.Aiming) peek = !peek
                 },
                 GameAction(tab = true, label = "Levels", key = "N", onClick = ::select),
-            ),
+            ) + if (touchFirst && !selecting) {
+                val label = when {
+                    world.phase == MelonPhase.Cleared -> "Next level"
+                    world.phase == MelonPhase.Failed -> "Try again"
+                    world.phase == MelonPhase.Aiming -> "Fire"
+                    world.burstUsed -> ""
+                    world.melon?.melonKind == MelonKind.Split -> "Split"
+                    world.melon?.melonKind == MelonKind.Heavy -> "Slam"
+                    world.melon?.melonKind == MelonKind.Overripe -> "Burst"
+                    else -> "Seed burst"
+                }
+                if (label.isEmpty()) emptyList() else listOf(GameAction(label, "", active = true, onClick = ::primary))
+            } else {
+                emptyList()
+            },
     ) { side ->
         if (selecting) {
             MelonsLevelSelect(side.value, progress, cursor) { index ->
@@ -396,7 +412,7 @@ internal fun MelonsScreen() {
                     boardModifier
                         .onSizeChanged { px ->
                             viewW = VIEW * maxOf(1f, px.width.toFloat() / px.height.coerceAtLeast(1))
-                        }.pointerInput(Unit) { detectTapGestures { primary() } }
+                        }.pointerInput(touchFirst) { if (!touchFirst) detectTapGestures { primary() } }
                         .pointerInput(Unit) {
                             detectDragGestures { _, drag ->
                                 aim(

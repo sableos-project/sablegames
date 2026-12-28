@@ -122,6 +122,7 @@ internal fun ColumnScope.LevelScreen(
     game: ConsoleGame,
 ) {
     val tilt = state.tilt
+    val touchFirst = !org.sableos.games.LocalDeviceProfile.current.hasKeyboard
     DisposableEffect(Unit) {
         tilt.filter.sensitivity = state.progress.sensitivity
         tilt.start()
@@ -160,13 +161,13 @@ internal fun ColumnScope.LevelScreen(
         true
     }
     Column(
-        modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(GamesText.t("console_level_title"), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            GamesText.t("console_level_body"),
+            if (touchFirst) "Hold the phone comfortably, then set the neutral position." else GamesText.t("console_level_body"),
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -186,10 +187,10 @@ internal fun ColumnScope.LevelScreen(
                     .background(ConsolePalette.Tilt, CircleShape),
             )
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            WideButton(GamesText.t("console_start"), primary = true, modifier = Modifier.weight(1f)) { start() }
-            WideButton(GamesText.t("console_use_keys"), primary = false, modifier = Modifier.weight(1f)) { keys() }
+            WideButton(if (touchFirst) "Set neutral and play" else GamesText.t("console_start"), primary = true, modifier = Modifier.weight(1f)) { start() }
+            WideButton(if (touchFirst) "Use touch" else GamesText.t("console_use_keys"), primary = false, modifier = Modifier.weight(1f)) { keys() }
         }
     }
 }

@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -785,13 +787,19 @@ private fun PlayScreen(
             paused -> ScaffoldText.PAUSED
             else -> "%06d".format(shownScore)
         }
+    TouchImmersive(phase == Phase.Playing && !paused && !howTo)
     GameFrame(
         title = ScaffoldText.NAME,
         subtitle = ScaffoldText.TAGLINE,
         statusLabel = "level $level of ${ScaffoldLevels.COUNT}",
         status = status,
         hint = ScaffoldText.hint(keys, profile),
-        touchOnlyHint = "Hold the direction pad to move or climb. Tap Jump to jump.",
+        touchOnlyHint = "Drag the joystick to move or climb. Hold Jump to jump.",
+        tallExtras = {
+            if (!profile.hasKeyboard && !paused && phase == Phase.Playing && !howTo) {
+                ScaffoldThumbControls { input -> controller.touch = input }
+            }
+        },
         actions =
             listOf(
                 GameAction(
@@ -809,14 +817,16 @@ private fun PlayScreen(
             art = art,
             world = world,
             tick = { tick },
-            touchMode = touchMode,
+            touchMode = touchMode && profile.hasKeyboard,
             paused = paused,
             phase = phase,
             newBest = newBest,
             best = store.best(level),
             onTouch = { points, isPauseTap, sidePx ->
-                if (points.isNotEmpty()) touchMode = true
-                controller.touch = ScaffoldTouch.input(points, sidePx)
+                if (profile.hasKeyboard) {
+                    if (points.isNotEmpty()) touchMode = true
+                    controller.touch = ScaffoldTouch.input(points, sidePx)
+                }
                 if (isPauseTap) pause(!paused)
             },
             onPrimary = ::primary,
@@ -1071,5 +1081,51 @@ private fun ScaffoldHowTo(
             color = MenuMuted,
             fontSize = 12.sp,
         )
+    }
+}
+
+
+@Composable
+private fun ScaffoldThumbControls(onInput: (ScaffoldInput) -> Unit) {
+    var move by remember { mutableStateOf(ScaffoldInput()) }
+    var jumping by remember { mutableStateOf(false) }
+    fun emit() = onInput(move.copy(jump = jumping))
+    DisposableEffect(Unit) {
+        onDispose { onInput(ScaffoldInput()) }
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        var knob by remember { mutableStateOf(Offset.Zero) }
+        Box(
+            Modifier.size(88.dp).pointerInput(Unit) {
+                try {
+                    detectDragGestures(
+                        onDragStart = { knob = Offset.Zero },
+                        onDragEnd = { knob = Offset.Zero; move = ScaffoldInput(); emit() },
+                        onDragCancel = { knob = Offset.Zero; move = ScaffoldInput(); emit() },
+                    ) { _, delta ->
+                        val radius = size.width * 0.4f
+                        val next = knob + delta
+                        knob = Offset(next.x.coerceIn(-radius, radius), next.y.coerceIn(-radius, radius))
+                        val threshold = radius * 0.25f
+                        move = ScaffoldInput(left = knob.x < -threshold, right = knob.x > threshold,
+                            up = knob.y < -threshold, down = knob.y > threshold)
+                        emit()
+                    }
+                } finally {
+                    move = ScaffoldInput()
+                    emit()
+                }
+            },
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawCircle(Color(0x553F789C), radius = size.minDimension * 0.46f)
+                drawCircle(Color(0xAABAD9F2), radius = size.minDimension * 0.18f, center = center + knob)
+            }
+        }
+        HoldControl("Jump", Modifier.width(100.dp), onPress = { jumping = true; emit() }, onRelease = { jumping = false; emit() })
     }
 }

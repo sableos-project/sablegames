@@ -212,7 +212,11 @@ internal fun BricksScreen() {
                     paused = !paused && game.launched && !selecting
                 },
                 GameAction(tab = true, label = "Levels", key = "N", onClick = ::select),
-            ),
+            ) + if (!LocalDeviceProfile.current.hasKeyboard && !selecting && !game.launched) {
+                listOf(GameAction("Launch", "Space", active = true, onClick = ::primary))
+            } else {
+                emptyList()
+            },
     ) { side ->
         if (selecting) {
             BricksLevelSelect(side.value, progress, cursor) { index ->

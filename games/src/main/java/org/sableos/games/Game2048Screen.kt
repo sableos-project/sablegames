@@ -88,16 +88,18 @@ internal fun Game2048Screen() {
         title = "2048",
         subtitle = t("slide_merge_and_build_the"),
         statusLabel = "score",
-        status = if (stuck) "$score · no moves, N plays again" else score.toString(),
+        status = if (stuck) "$score · no moves" else score.toString(),
         hint = t("swipe_the_board_or_use"),
         touchOnlyHint = "Swipe in any direction to slide and merge tiles.",
         actions = listOf(GameAction(tab = true, label = t("new_label"), key = "N", onClick = ::reset)),
         tallExtras = {
-            Text(
-                text = t("swipe_left_right_up_or"),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (LocalDeviceProfile.current.hasKeyboard) {
+                Text(
+                    text = t("swipe_left_right_up_or"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         },
     ) { side ->
         Game2048Board(

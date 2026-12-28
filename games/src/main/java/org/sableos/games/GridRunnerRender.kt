@@ -85,12 +85,13 @@ internal class GrRenderer(
         w: Float,
         scroll: Float,
         elapsed: Float,
+        h: Float = w,
     ) {
         u = w / BASE
         val first = GridRunnerData.stages.first()
         canvas.drawColor(first.skyColor)
-        scenery.draw(canvas, first.scenery, first.railColor, scroll * 0.4f, elapsed, w, w, u)
-        drawRoad(canvas, first.railColor, scroll, w, w)
+        scenery.draw(canvas, first.scenery, first.railColor, scroll * 0.4f, elapsed, w, h, u)
+        drawRoad(canvas, first.railColor, scroll, w, h)
     }
 
     fun drawRun(
@@ -99,9 +100,10 @@ internal class GrRenderer(
         paint: GrPaint,
         keys: List<String>,
         w: Float,
+        h: Float = w,
+        touch: Boolean = false,
     ) {
         u = w / BASE
-        val h = w
         canvas.save()
         if (r.shake > 0.2f) {
             val s = r.shake * u
@@ -139,10 +141,10 @@ internal class GrRenderer(
             canvas.drawRect(0f, 0f, w, h, fill)
             fill.alpha = 255
         }
-        drawTopHud(canvas, r, w, h)
+        if (!touch) drawTopHud(canvas, r, w, h)
         drawBanner(canvas, r, w, h)
-        drawDeck(canvas, r, keys, w, h)
-        if (r.phase == GrPhase.Crashed) drawCrashed(canvas, r, w, h)
+        if (!touch) drawDeck(canvas, r, keys, w, h)
+        if (r.phase == GrPhase.Crashed) drawCrashed(canvas, r, w, h, touch)
     }
 
     // --- The road and the cars ---
@@ -619,14 +621,15 @@ internal class GrRenderer(
         r: GrRun,
         w: Float,
         h: Float,
+        touch: Boolean,
     ) {
         fill.color = SCRIM
         canvas.drawRect(0f, 0f, w, h, fill)
         bold.textAlign = Paint.Align.CENTER
         centred(canvas, "GRID BREACHED", 0xFFFF2A55.toInt(), w * 0.072f, w, h * 0.36f)
         centred(canvas, String.format(Locale.US, "RUN: %.2f KM   |   +%d CR BANKED", r.km, r.credits), 0xFFE6F7FF.toInt(), w * 0.038f, w, h * 0.45f)
-        centred(canvas, "ENTER OR SPACE: RIDE AGAIN", 0xFF00E5FF.toInt(), w * 0.034f, w, h * 0.60f)
-        centred(canvas, "N: GARAGE   ·   BACK: MENU", 0xFFCBD5E1.toInt(), w * 0.028f, w, h * 0.67f)
+        centred(canvas, if (touch) "TAP TO RIDE AGAIN" else "ENTER OR SPACE: RIDE AGAIN", 0xFF00E5FF.toInt(), w * 0.034f, w, h * 0.60f)
+        centred(canvas, if (touch) "PAUSE FOR GARAGE" else "N: GARAGE   ·   BACK: MENU", 0xFFCBD5E1.toInt(), w * 0.028f, w, h * 0.67f)
     }
 
     private fun centred(
@@ -648,9 +651,10 @@ internal class GrRenderer(
         paintIndex: Int,
         progress: GrProgress,
         w: Float,
+        h: Float = w,
+        touch: Boolean = false,
     ) {
         u = w / BASE
-        val h = w
         val paint = GridRunnerData.paints[paintIndex]
         fill.color = SCRIM
         canvas.drawRect(0f, 0f, w, h, fill)
@@ -690,7 +694,7 @@ internal class GrRenderer(
         rect.set(w * 0.13f, h * LAUNCH_TOP, w * 0.87f, h * LAUNCH_BOTTOM)
         fill.color = 0xFF00E5FF.toInt()
         canvas.drawRoundRect(rect, 26f * u, 26f * u, fill)
-        centred(canvas, "ENTER OR SPACE TO LAUNCH", INK, w * 0.034f, w, rect.centerY() + 11f * u)
+        centred(canvas, if (touch) "LAUNCH" else "ENTER OR SPACE TO LAUNCH", INK, w * 0.034f, w, rect.centerY() + 11f * u)
         centred(
             canvas,
             String.format(Locale.US, "BEST: %.2f KM   ·   WALLET: %d CR", progress.bestKm, progress.wallet),

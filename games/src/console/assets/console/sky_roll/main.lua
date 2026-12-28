@@ -2,6 +2,11 @@
 -- to roll it, pick up the gems and reach the goal before the time runs out; roll off an edge and
 -- that ball is lost. Eight levels, each a little harder. R starts the level again.
 local VIEW = 12
+local camera_h = VIEW
+function resize(aspect)
+  camera_h = math.max(VIEW, math.min(30, math.floor(VIEW / aspect + 0.5)))
+  sable.grid(VIEW, camera_h)
+end
 local R = 0.45          -- the ball's radius
 local PULL = 14         -- cells a second, a second, at a full lean
 local DRAG = 0.55
@@ -109,7 +114,7 @@ local function report()
 end
 
 function init()
-  sable.grid(VIEW, VIEW)
+  sable.grid(VIEW, camera_h)
   balls, score, finished, t_all = BALLS, 0, false, 0
   level = nil
   start_level(1)
@@ -246,7 +251,7 @@ local function tiles(ox, oy, x, y, w, h, kind)
   local nx, ny = math.max(1, math.floor(w + 0.5)), math.max(1, math.floor(h + 0.5))
   local tw, th = w / nx, h / ny
   local i0, i1 = math.max(0, math.floor((ox - 1 - x) / tw)), math.min(nx - 1, math.floor((ox + VIEW + 1 - x) / tw))
-  local j0, j1 = math.max(0, math.floor((oy - 1 - y) / th)), math.min(ny - 1, math.floor((oy + VIEW + 1 - y) / th))
+  local j0, j1 = math.max(0, math.floor((oy - 1 - y) / th)), math.min(ny - 1, math.floor((oy + camera_h + 1 - y) / th))
   for j = j0, j1 do
     for i = i0, i1 do
       local name = kind
@@ -259,7 +264,7 @@ end
 
 -- A floating platform: rock hanging below it, then its tiled top.
 local function platform(ox, oy, x, y, w, h, lift)
-  if x + w < ox - 1 or x > ox + VIEW + 1 or y + h + 3.4 < oy - 1 or y > oy + VIEW + 1 then return end
+  if x + w < ox - 1 or x > ox + VIEW + 1 or y + h + 3.4 < oy - 1 or y > oy + camera_h + 1 then return end
   if lift then
     sable.rect(x - ox, y + h - oy, w, 0.22, "#4F6B86")
     sable.rect(x - ox + 0.15, y + h - oy + 0.22, w - 0.3, 0.12, "#7FE3FF99")
@@ -299,12 +304,12 @@ end
 
 function draw()
   local ox = ball.x + ball.vx * 0.25 - VIEW / 2
-  local oy = ball.y + ball.vy * 0.25 - VIEW / 2 + 1.5
-  sable.image(0, 0, VIEW, VIEW, "sky.png")
+  local oy = ball.y + ball.vy * 0.25 - camera_h / 2 + 1.5
+  sable.image(0, 0, VIEW, camera_h, "sky.png")
   for _, c in ipairs(CLOUDS) do
     local w = c[3]
     local cx = (c[1] - ox * c[5]) % (VIEW + w + 2) - w - 1
-    local cy = (c[2] - oy * c[5]) % (VIEW + w + 2) - w / 2 - 1
+    local cy = (c[2] - oy * c[5]) % (camera_h + w + 2) - w / 2 - 1
     sable.image(cx, cy, w, w / 2, "cloud_" .. c[4] .. ".png")
   end
   -- Far platforms first, so nearer ones (lower on the screen) cover the rock below them.

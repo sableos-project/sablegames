@@ -33,11 +33,11 @@ internal data class DisplayProfile(
 
     /** Hardware controls and the window shape are independent. A touch window always gets controls. */
     val controlsBesideBoard: Boolean
-        get() = touchFirst && widthDp >= 600f && widthDp >= heightDp * GameLayout.TALL_RATIO
+        get() = false
 
     /** Leave enough room for the board while fitting a usable control column. */
     val touchControlWidthDp: Float
-        get() = minOf(320f, widthDp * 0.42f)
+        get() = 0f
 
     /** On a short touch window the control panel scrolls independently of the game canvas. */
     val touchControlMaxHeightDp: Float

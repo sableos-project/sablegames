@@ -1,6 +1,8 @@
 package org.sableos.games
 
 import android.content.Context
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -234,12 +236,14 @@ internal fun GridRunnerScreen() {
     }
 
     val r = run
+    if (!profile.hasKeyboard && frame < 0) return
     val deckKeys =
         listOf("thrust", "shield", "jammer").map { id ->
             keys.keysFor(id).firstOrNull()?.let { KeyBindings.label(it) } ?: "?"
         }
     GameFrame(
         title = GameCatalog.gridRunner.title,
+        touchCanvas = TouchCanvas.Flexible,
         subtitle = GameCatalog.gridRunner.tagline,
         statusLabel =
             when {
@@ -251,13 +255,27 @@ internal fun GridRunnerScreen() {
             if (r == null) {
                 String.format(Locale.US, "Best %.2f km", progress.bestKm)
             } else {
-                String.format(Locale.US, "%.2f km · %d CR", r.km, r.credits)
+                if (profile.hasKeyboard) {
+                    String.format(Locale.US, "%.2f km · %d CR", r.km, r.credits)
+                } else {
+                    String.format(Locale.US, "%.2f km · %d CR · %d km/h", r.km, r.credits, r.speedKmh.toInt())
+                }
             },
         hint = "A D change lanes, W S surge and brake. J Thrust, K Shield, L Jammer. Tap a side of the road to steer.",
         touchOnlyHint = "Tap the road sides to change lanes. Hold Surge or Brake. Tap Thrust, Shield or Jammer to switch power.",
-        actions = emptyList(),
+        actions = if (profile.hasKeyboard) emptyList() else listOf(GameAction("Garage", "", menuOnly = true, onClick = ::toGarage)),
         tallExtras = {
             if (r?.phase == GrPhase.Riding && !profile.hasKeyboard) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(GrMode.Thrust, GrMode.Shield, GrMode.Jammer).forEach { mode ->
+                        org.sableos.design.SableActionButton(
+                            text = mode.name + if (r.mode == mode) " ${r.energy.toInt()}" else "",
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            primary = r.mode == mode,
+                            onClick = { if (mode == GrMode.Jammer) r.jammer() else r.setMode(mode) },
+                        )
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     HoldControl("Surge", Modifier.weight(1f), onPress = { throttle.touchPress(1f) }, onRelease = { throttle.touchRelease(1f) })
                     HoldControl("Brake", Modifier.weight(1f), onPress = { throttle.touchPress(-1f) }, onRelease = { throttle.touchRelease(-1f) })
@@ -265,11 +283,12 @@ internal fun GridRunnerScreen() {
             }
         },
     ) { side ->
-        Box(Modifier.size(side).clipToBounds()) {
+        val boardModifier = if (profile.hasKeyboard) Modifier.size(side) else Modifier.fillMaxSize()
+        Box(boardModifier.clipToBounds()) {
             Canvas(
                 Modifier
-                    .size(side)
-                    .pointerInput(r) {
+                    .then(boardModifier)
+                    .pointerInput(r, profile) {
                         detectTapGestures { o ->
                             val x = o.x / size.width
                             val y = o.y / size.height
@@ -282,7 +301,7 @@ internal fun GridRunnerScreen() {
                                     start()
                                 }
 
-                                y >= GrRenderer.DECK_TOP -> {
+                                profile.hasKeyboard && y >= GrRenderer.DECK_TOP -> {
                                     when (GrRenderer.DECK_X.indexOfFirst { x >= it && x <= it + GrRenderer.DECK_W }) {
                                         0 -> r.setMode(GrMode.Thrust)
                                         1 -> r.setMode(GrMode.Shield)
@@ -299,13 +318,14 @@ internal fun GridRunnerScreen() {
             ) {
                 if (frame < 0) return@Canvas
                 val w = size.width
+                val h = if (profile.hasKeyboard) w else size.height
                 drawIntoCanvas { c ->
                     val canvas = c.nativeCanvas
                     if (r == null) {
-                        renderer.drawIdle(canvas, w, idle, frame / 60f)
-                        renderer.drawGarage(canvas, progress.paint, progress, w)
+                        renderer.drawIdle(canvas, w, idle, frame / 60f, h)
+                        renderer.drawGarage(canvas, progress.paint, progress, w, h, touch = !profile.hasKeyboard)
                     } else {
-                        renderer.drawRun(canvas, r, GridRunnerData.paints[progress.paint], deckKeys, w)
+                        renderer.drawRun(canvas, r, GridRunnerData.paints[progress.paint], deckKeys, w, h, touch = !profile.hasKeyboard)
                     }
                 }
             }

@@ -38,6 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
@@ -405,6 +408,7 @@ internal fun TartarusScreen() {
     }
 
     val r = run
+    val touchFirst = !LocalDeviceProfile.current.hasKeyboard
     if (hud < 0) return
     val label =
         when {
@@ -415,18 +419,21 @@ internal fun TartarusScreen() {
         }
     GameFrame(
         title = "Tartarus Breach",
+        touchCanvas = TouchCanvas.Flexible,
         subtitle = "Fight down through the Underworld and seal the breach.",
         statusLabel = label,
         status = if (r != null && screen == TbScreenState.Run) "${r.hp.toInt().coerceAtLeast(0)} HP" else "",
         hint = "Turn: drag on the board, trackpad or J L. W A S D move. Space fires. Q U E R pick an artifact. Shift dashes.",
-        touchOnlyHint = "Drag on the board to turn. Hold the buttons to move and fire; tap a weapon to pick it.",
+        touchOnlyHint = "Left thumb moves; drag the view to look. Hold Fire; tap Dash or Turn.",
         actions =
             listOf(
                 GameAction(tab = true, label = "Pause", key = "P") { shell?.onPause?.invoke() },
                 GameAction(tab = true, label = "New", key = "N") { toSelect() },
             ),
         tallExtras = {
-            if (screen == TbScreenState.Run && r != null && r.phase in listOf(TbPhase.Ready, TbPhase.Combat) && !shrine) TbTouchPad(r, touchHeld) { hud++ }
+            if (!touchFirst && screen == TbScreenState.Run && r != null && r.phase in listOf(TbPhase.Ready, TbPhase.Combat) && !shrine) {
+                TbTouchPad(r, touchHeld) { hud++ }
+            }
         },
     ) { side ->
         val boardW = maxOf(side, LocalBoardWidth.current ?: side)
@@ -451,6 +458,11 @@ internal fun TartarusScreen() {
                             gateIdx = minOf(TartarusData.gates.lastIndex, gateIdx + if (r.gate.number >= 4) 0 else 1)
                             toSelect()
                         })
+                    }
+                    if (touchFirst && r.phase in listOf(TbPhase.Ready, TbPhase.Combat) && !shrine && shell?.suspended != true) {
+                        Box(Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = side * 0.23f)) {
+                            TbThumbControls(r, touchHeld) { hud++ }
+                        }
                     }
                 }
             }
@@ -480,8 +492,8 @@ private fun TbArena(
         Modifier
             .fillMaxSize()
             .pointerInput(r) { detectDragGestures { _, d -> r.turnBy(d.x / size.height * 2.4f) } }
-            .pointerInput(r) {
-                detectTapGestures(onPress = {
+            .pointerInput(r, hasKeyboard) {
+                if (hasKeyboard) detectTapGestures(onPress = {
                     touch.press(TbHeld.Key.Fire, System.nanoTime() / 1_000_000L, 60_000L)
                     try {
                         tryAwaitRelease()
@@ -876,3 +888,68 @@ private fun TbTouchPad(
 }
 
 internal val TbSerifStyle = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
+
+/** A two-thumb overlay: continuous movement is separate from camera look and combat actions. */
+@Composable
+private fun TbThumbControls(
+    run: TbRun,
+    held: TbHeld,
+    onChange: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.Bottom) {
+        var knob by remember { mutableStateOf(Offset.Zero) }
+        val moveKeys = listOf(TbHeld.Key.Left, TbHeld.Key.Right, TbHeld.Key.Fwd, TbHeld.Key.Back)
+        fun releaseMove() {
+            moveKeys.forEach(held::release)
+            knob = Offset.Zero
+        }
+        Box(
+            Modifier.size(88.dp).clip(CircleShape).background(Color(0x88232B38))
+                .pointerInput(held) {
+                    try {
+                        detectDragGestures(
+                            onDragStart = { knob = Offset.Zero },
+                            onDragEnd = { releaseMove() },
+                            onDragCancel = { releaseMove() },
+                        ) { _, delta ->
+                            val radius = size.width * 0.40f
+                            val next = knob + delta
+                            knob = Offset(next.x.coerceIn(-radius, radius), next.y.coerceIn(-radius, radius))
+                            val threshold = radius * 0.25f
+                            val active = listOf(knob.x < -threshold, knob.x > threshold, knob.y < -threshold, knob.y > threshold)
+                            moveKeys.forEachIndexed { i, key ->
+                                if (active[i]) held.press(key, System.nanoTime() / 1_000_000L, 60_000L) else held.release(key)
+                            }
+                        }
+                    } finally {
+                        releaseMove()
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawCircle(Color(0x77FFFFFF), radius = size.minDimension * 0.46f, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+                drawCircle(Color(0xBBD9ECEF), radius = size.minDimension * 0.19f, center = center + knob)
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Column(Modifier.width(190.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                run.weapons.forEachIndexed { i, weapon ->
+                    org.sableos.design.SableActionButton(
+                        text = weapon.badge,
+                        modifier = Modifier.weight(1f),
+                        primary = i == run.weaponIdx,
+                        onClick = { run.selectWeapon(i); onChange() },
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                org.sableos.design.SableActionButton("Turn", modifier = Modifier.weight(1f), onClick = { run.quickTurn(); onChange() })
+                org.sableos.design.SableActionButton("Dash", modifier = Modifier.weight(1f), onClick = { run.dash(); onChange() })
+                HoldControl("Fire", Modifier.weight(1f), onPress = { held.press(TbHeld.Key.Fire, System.nanoTime() / 1_000_000L, 60_000L) },
+                    onRelease = { held.release(TbHeld.Key.Fire) })
+            }
+        }
+    }
+}

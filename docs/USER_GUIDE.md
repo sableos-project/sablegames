@@ -22,6 +22,8 @@ The games need Android 11 or later and ask for no permissions, except vibration 
 
 The digit keys in Sudoku are the letters with digits printed on them: W E R S D F Z X C for 1 to 9 on the Q25, and W E R S D F X C V on the Titan 2. On any keyboard, a typed digit also works, such as Alt plus the key that shows it. 0 (Alt+Q on the Titan 2) or Del erases.
 
+Sudoku: hold Right Shift or Ctrl with a digit (including the mapped digit-layer letter) to toggle a pencil mark in an empty cell. On touch phones, use Notes and tap a digit. Erase and Undo also work with candidates. A committed answer clears the notes in its cell.
+
 ### Your phone
 
 Each game reads which phone it runs on when it starts, and fits its keys to that phone. The screen needs nothing extra: the Q25's 720 x 720 and the Titan 2's 1440 x 1440 both get the square layout, with the board on the left and the controls beside it.

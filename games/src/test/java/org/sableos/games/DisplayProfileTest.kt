@@ -26,12 +26,12 @@ class DisplayProfileTest {
     }
 
     @Test
-    fun landscapeTouchPhoneKeepsControlsBesideTheBoard() {
+    fun landscapeTouchPhoneDoesNotReserveGenericSideControls() {
         val landscape = DisplayProfile(890f, 411f, touchFirst = true)
         assertEquals(ScreenShape.Square, landscape.shape)
         assertEquals(SizeClass.Expanded, landscape.sizeClass)
-        assertTrue(landscape.controlsBesideBoard)
-        assertEquals(320f, landscape.touchControlWidthDp, 0f)
+        assertFalse(landscape.controlsBesideBoard)
+        assertEquals(0f, landscape.touchControlWidthDp, 0f)
     }
 
     @Test

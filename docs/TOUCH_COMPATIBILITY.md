@@ -67,3 +67,44 @@ Imported Lua scripts that require arbitrary letter keys beyond the bundled
 game mappings may still need explicit touch action metadata or a generic
 virtual keyboard. These remain follow-up qualification items, along with
 full visual checks of all game-specific overlays on short windows.
+
+## Slab phone UX V1 — approved D01–D08
+
+The approved touch-first candidate makes compact touchscreen orientation game-specific, using
+the actual window size rather than model or pixel resolution. Bitter Melons, Tartarus Breach,
+Tilt Circuit, Ramp Rush and the long-hand card games request landscape; other games request
+portrait on compact touch windows. Expanded windows and keyboard phones remain flexible.
+Android's resizable-window policy may override the request; the layout follows actual constraints.
+Physical-keyboard detection is fixed for an activity's lifetime so connecting a keyboard does
+not displace the active run. Fold/unfold uses the existing configuration handling.
+
+The shared touch frame uses a bounded, clipped canvas, compact semantic HUD and action rows.
+It removes the fixed generic side column and permanent keyboard instructions. Scrollable
+controls do not scroll the board. Fixed boards retain geometry; the aspect-aware cameras
+for Melons, Gravel & Gears, Grid Runner, Tartarus, Tilt Racer, Tilt Circuit, Sky Roll and
+Ramp Rush use the available viewport. Motion titles have no generic arrows. Motion calibration,
+sensitivity, touch fallback and game-specific actions are in the Console pause/options menus.
+The built-in Ball Maze and Tilt Circuit menus accept direct named touch actions.
+
+Sudoku pencil marks are separate from the answer board. Tap Notes and a digit to toggle a
+candidate in an empty non-clue cell; on physical keyboards, Right Shift or Ctrl plus a
+number/key-layer digit toggles the candidate directly. Erase clears the selected cell's
+candidates or answer. Undo restores both board and candidate snapshots. A committed digit
+clears the notes in that cell; starting a new puzzle clears all notes.
+
+### Qualification checklist
+
+- Pixel 7: launch every APK, verify intended orientation, status, canvas bounds and controls.
+- Fold 6: cover and expanded display, unfold/refold in a running game, rotate while paused,
+  verify insets and state. When the platform ignores an orientation request, controls must
+  remain accessible.
+- Titan 2/Q25/P26: verify existing key mappings, square layouts and physical Sudoku modifier
+  chords (normal digits, Alt layer, repeated modifier press, note toggles and Undo).
+- Console: all eight tilt titles, screen-relative direction in both landscape directions,
+  sensorless touch fallback, calibration, pause, restart, menu settings, resize while active.
+- Real-time controls: simultaneous movement/fire or jump; cancellation/background release;
+  explicit hard drop, pedal/brake, camera look, boost and all reactor powers.
+- Touch puzzles and cards: actual legal moves, direct notes/flags/card selection, long-hand
+  horizontal scroll, action visibility, keyboard-free instructions, restart and exit.
+- Preserve existing Android, security, and Sonar gates. Physical validation and any outstanding
+  UI refinements are required before merge; a static source review is not a device test.

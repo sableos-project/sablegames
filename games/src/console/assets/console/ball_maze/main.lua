@@ -412,7 +412,12 @@ end
 
 function key(name)
   if mode == "menu" then
-    if name == "space" or name == "enter" then start() end
+    if name == "space" or name == "enter" then start()
+    elseif OPTIONS[name] then
+      pick[name] = pick[name] % #OPTIONS[name] + 1
+      new_maze()
+      report()
+    end
   elseif name == "n" and not done then
     new_maze()
     report()

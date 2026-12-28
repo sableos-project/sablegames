@@ -64,6 +64,7 @@ internal val LocalGameShell = compositionLocalOf<ShellPlay?> { null }
 internal class ShellPlay(
     val spec: GameSpec,
     val suspended: Boolean,
+    val visible: Boolean = true,
     val option: Int,
     val pauseKey: String?,
     val newKey: String?,
@@ -189,6 +190,8 @@ internal fun GameShell(
 
     val menuHandler = remember { MenuHandlerSlot() }
     val playing = screen == ShellScreen.Play && !paused
+    TouchImmersive(playing)
+    if (spec.id == "cards" && screen != ShellScreen.Play) TouchGameOrientation("cards")
     DisposableEffect(host) {
         onDispose { host.gate = null }
     }
@@ -203,7 +206,7 @@ internal fun GameShell(
                 }
 
                 press.keyCode == KeyEvent.KEYCODE_MENU ||
-                    (!press.alt && press.repeatCount == 0 && press.keyCode in latestPauseKeys) -> {
+                    (!press.alt && !press.ctrl && !press.rightShift && press.repeatCount == 0 && press.keyCode in latestPauseKeys) -> {
                     paused = true
                     true
                 }
@@ -230,6 +233,7 @@ internal fun GameShell(
         ShellPlay(
             spec = spec,
             suspended = !playing,
+            visible = screen == ShellScreen.Play,
             option = option,
             pauseKey = pauseKeys.firstOrNull()?.let { KeyBindings.label(it) },
             newKey = ShellKeys.keyLabel(main, mainBindings, GameCommand.NewGame),
@@ -376,7 +380,7 @@ private fun TitleMenu(
             add((if (spec.id == "cards") "Pick a game" else "Play") to onPlay)
             if (started) add("Continue" to onContinue)
             add("How to play" to onHowTo)
-            add("Controls" to onControls)
+            if (profile.hasKeyboard) add("Controls" to onControls)
             if (opt != null) add(opt.name to { onOption((option + 1) % opt.values.size) })
         }
     var selected by remember(started) { mutableIntStateOf(if (started) 1 else 0) }
@@ -477,7 +481,7 @@ private fun PauseMenu(
             }
             add("New game" to onNew)
             add("How to play" to onHowTo)
-            add("Controls" to onControls)
+            if (profile.hasKeyboard) add("Controls" to onControls)
             add("Quit to title" to onQuit)
         }
     var selected by remember { mutableIntStateOf(0) }

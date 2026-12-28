@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -149,6 +150,7 @@ internal fun GravelGearsScreen() {
     var saved by remember { mutableStateOf(false) }
     val tilt = remember { GgTilt(context) }
     var tiltOn by remember { mutableStateOf(loadTiltOn(context)) }
+    var pedalTouch by remember { mutableIntStateOf(0) }
     val hold = remember { GgHold() }
 
     fun startRun() {
@@ -221,6 +223,13 @@ internal fun GravelGearsScreen() {
     DisposableEffect(host) {
         host.upHandler = { press -> if (press.keyCode in GG_STEER_KEYS) hold.dir = 0 }
         onDispose { host.upHandler = null }
+    }
+
+    LaunchedEffect(run, held, pedalTouch) {
+        while (!held && pedalTouch != 0) {
+            run?.pedal(pedalTouch)
+            kotlinx.coroutines.delay(140)
+        }
     }
 
     // The ride's frame loop: the world rolls on by itself; steering comes from tilt and held keys.
@@ -329,6 +338,16 @@ internal fun GravelGearsScreen() {
         }
     GameFrame(
         title = "Gravel & Gears",
+        touchCanvas = TouchCanvas.Flexible,
+        tallExtras = {
+            if (!LocalDeviceProfile.current.hasKeyboard && r?.phase == GgPhase.Riding) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HoldControl("Brake", Modifier.weight(1f), onPress = { pedalTouch = 1 }, onRelease = { pedalTouch = 0 })
+                    HoldControl("Pedal", Modifier.weight(1f), onPress = { pedalTouch = -1 }, onRelease = { pedalTouch = 0 })
+                    org.sableos.design.SableActionButton("Hop", modifier = Modifier.weight(1f).heightIn(min = 48.dp), onClick = ::hop)
+                }
+            }
+        },
         subtitle = "Ride the trail, fire your cards, hit the gates.",
         statusLabel = label,
         status = status,
@@ -337,16 +356,13 @@ internal fun GravelGearsScreen() {
         actions =
             listOf(
                 GameAction(tab = true, label = "Pause", key = "P") { shell?.onPause?.invoke() },
-                GameAction(label = if (tiltOn) "Tilt on" else "Tilt off", key = "T") { toggleTilt() },
+                GameAction(label = if (tiltOn) "Tilt on" else "Tilt off", key = "T", menuOnly = true) { toggleTilt() },
                 GameAction(tab = true, label = "New", key = "N") {
                     screen = GgScreen.Select
                     run = null
                 },
-            ) + if (!LocalDeviceProfile.current.hasKeyboard && r?.phase == GgPhase.Riding) {
-                listOf(GameAction(label = "Hop", key = "Space") { hop() })
-            } else {
-                emptyList()
-            },
+            ),
+
     ) { side ->
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             val boardModifier = if (constraints.hasBoundedHeight) Modifier.fillMaxSize() else Modifier.size(side)
@@ -1064,8 +1080,9 @@ private fun GgDock(
 ) {
     if (frame < 0) return
     val keys = LocalKeyBindings.current(GameCatalog.gravelGears.controls.first())
+    val hasKeyboard = LocalDeviceProfile.current.hasKeyboard
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        val h = maxHeight * DOCK_SHARE
+        val h = if (hasKeyboard) maxHeight * DOCK_SHARE else (maxHeight * DOCK_SHARE).coerceIn(52.dp, 68.dp)
         Row(
             Modifier.fillMaxWidth().height(h).padding(horizontal = 4.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1084,16 +1101,16 @@ private fun GgDock(
                     if (card != null) {
                         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             Column(Modifier.weight(1f)) {
-                                Text(key, color = Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Text(card.name, color = Color.White, fontSize = 9.sp, lineHeight = 10.sp, maxLines = 2)
+                                if (hasKeyboard) Text(key, color = Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(card.name, color = Color.White, fontSize = if (hasKeyboard) 9.sp else 11.sp, lineHeight = 12.sp, maxLines = 2)
                             }
-                            Canvas(Modifier.size(h * 0.62f)) { drawGlyph(card, size, on) }
+                            if (hasKeyboard) Canvas(Modifier.size(h * 0.62f)) { drawGlyph(card, size, on) }
                         }
                     } else {
                         // An empty slot: the bar fills as the next card comes.
                         val filled = 1f - (run.cooldown[i] / GgRun.COOLDOWN).coerceIn(0f, 1f)
                         Box(Modifier.fillMaxSize().padding(6.dp), contentAlignment = Alignment.BottomStart) {
-                            Text(key, color = Color(0x80FFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopStart))
+                            Text(if (hasKeyboard) key else "Ready soon", color = Color(0x80FFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopStart))
                             Box(Modifier.fillMaxWidth().height(4.dp).background(Color(0x33FFFFFF), RoundedCornerShape(2.dp)))
                             Box(Modifier.fillMaxWidth(filled).height(4.dp).background(Color(0xFF3FFFEF), RoundedCornerShape(2.dp)))
                         }
@@ -1108,7 +1125,7 @@ private fun GgDock(
                 border = BorderStroke(1.dp, if (run.redraws > 0) GgArt.Amber else Color(0xFF555555)),
             ) {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("R", color = if (run.redraws > 0) GgArt.Amber else Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(if (hasKeyboard) "R" else "Redraw", color = if (run.redraws > 0) GgArt.Amber else Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text("${run.redraws}", color = Color.White, fontSize = 9.sp)
                 }
             }

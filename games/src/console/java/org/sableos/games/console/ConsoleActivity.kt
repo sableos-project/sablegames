@@ -8,6 +8,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import org.sableos.design.SableGlobalTheme
+import org.sableos.games.DeviceProfile
+import org.sableos.games.LocalDeviceProfile
 
 /** Sable Games Console: the library of Lua games, and the games themselves. */
 class ConsoleActivity : ComponentActivity() {
@@ -29,9 +31,10 @@ class ConsoleActivity : ComponentActivity() {
                 tilt = ConsoleTilt(this),
                 pickFolder = { folderPicker.launch(null) },
             )
+        val profile = DeviceProfile.current(resources.configuration)
         setContent {
             SableGlobalTheme(window = window) {
-                CompositionLocalProvider(LocalConsoleKeys provides keys) {
+                CompositionLocalProvider(LocalConsoleKeys provides keys, LocalDeviceProfile provides profile) {
                     ConsoleApp(state)
                 }
             }

@@ -2,6 +2,7 @@ package org.sableos.games
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -24,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.sableos.games.GamesText.t
@@ -48,7 +52,21 @@ internal fun SudokuScreen() {
     var selectedRow by remember { mutableIntStateOf(0) }
     var selectedCol by remember { mutableIntStateOf(2) }
     var status by remember { mutableStateOf(t("choose_a_cell")) }
-    val history = remember { mutableStateListOf<String>() }
+    val history = remember { mutableStateListOf<SudokuSnapshot>() }
+    var notes by remember { mutableStateOf(SudokuNotes()) }
+    var notesMode by remember { mutableStateOf(false) }
+
+    fun snapshot() {
+        history.add(SudokuSnapshot(state, notes))
+    }
+
+    fun candidate(value: Int) {
+        val next = notes.toggle(selectedRow * 9 + selectedCol, value, board, puzzle)
+        if (next == notes) return
+        snapshot()
+        notes = next
+        status = "Pencil marks"
+    }
 
     fun reset() {
         puzzle = GamesCore.sudokuShuffle(DEFAULT_SUDOKU, random)
@@ -57,6 +75,8 @@ internal fun SudokuScreen() {
         selectedRow = 0
         selectedCol = 2
         history.clear()
+        notes = SudokuNotes()
+        notesMode = false
         status = t("new_puzzle")
     }
 
@@ -70,7 +90,8 @@ internal fun SudokuScreen() {
             )
 
         if (response.startsWith("OK:")) {
-            history.add(state)
+            snapshot()
+            notes = notes.clear(selectedRow * 9 + selectedCol)
             state = response.removePrefix("OK:")
             board = requireOk(GamesCore.sudokuBoard(state))
             status =
@@ -92,13 +113,22 @@ internal fun SudokuScreen() {
             return
         }
 
-        state = history.removeAt(history.lastIndex)
+        val previous = history.removeAt(history.lastIndex)
+        state = previous.answer
+        notes = previous.notes
         board = requireOk(GamesCore.sudokuBoard(state))
         status = t("last_move_undone")
     }
 
     fun erase() {
-        setValue(0)
+        val cell = selectedRow * 9 + selectedCol
+        if (board[cell] == '0' && notes.digits(cell).isNotEmpty()) {
+            snapshot()
+            notes = notes.clear(cell)
+            status = t("cell_erased")
+        } else if (!notesMode || board[cell] != '0') {
+            setValue(0)
+        }
     }
 
     fun select(
@@ -123,7 +153,7 @@ internal fun SudokuScreen() {
             }
 
             is GameCommand.Digit -> {
-                setValue(command.value)
+                if (command.candidate || notesMode) candidate(command.value) else setValue(command.value)
             }
 
             GameCommand.Erase -> {
@@ -151,20 +181,21 @@ internal fun SudokuScreen() {
         statusLabel = "puzzle",
         status = status,
         hint = t("arrows_move_1_9_or"),
-        touchOnlyHint = "Tap a cell, then tap a number. Use Erase or Undo to correct it.",
+        touchOnlyHint = "Tap a cell, then a digit. Turn on Notes to add or remove candidates.",
         actions =
             listOf(
+                GameAction(label = "Notes", key = "", active = notesMode) { notesMode = !notesMode },
                 GameAction(label = t("undo"), key = "U", onClick = ::undo),
                 GameAction(label = t("erase"), key = "Del", onClick = ::erase),
                 GameAction(tab = true, label = t("new_label"), key = "N", onClick = ::reset),
             ),
         tallExtras = {
             val digits = 1..9
-            val rows = if (LocalDeviceProfile.current.hasKeyboard) listOf(digits.toList()) else digits.chunked(5)
+            val rows = if (LocalDeviceProfile.current.hasKeyboard) listOf(digits.toList()) else digits.chunked(3)
             rows.forEach { row ->
                 Row(Modifier.fillMaxWidth()) {
                     row.forEach { value ->
-                        SudokuNumberKey(value, Modifier.weight(1f), onClick = { setValue(value) })
+                        SudokuNumberKey(value, Modifier.weight(1f), onClick = { if (notesMode) candidate(value) else setValue(value) })
                     }
                 }
             }
@@ -174,6 +205,7 @@ internal fun SudokuScreen() {
             side = side,
             board = board,
             puzzle = puzzle,
+            notes = notes,
             selectedRow = selectedRow,
             selectedCol = selectedCol,
             onSelect = ::select,
@@ -186,6 +218,7 @@ private fun SudokuBoard(
     side: Dp,
     board: String,
     puzzle: String,
+    notes: SudokuNotes,
     selectedRow: Int,
     selectedCol: Int,
     onSelect: (Int, Int) -> Unit,
@@ -216,6 +249,7 @@ private fun SudokuBoard(
                                             row = row,
                                             col = col,
                                             cell = board[row * 9 + col],
+                                            candidates = notes.digits(row * 9 + col),
                                             given = isGiven(puzzle, row, col),
                                             highlight = cellHighlight(row, col, selectedRow, selectedCol),
                                             clash = clashes(board, row, col),
@@ -252,6 +286,7 @@ private fun RowScope.SudokuCell(
     row: Int,
     col: Int,
     cell: Char,
+    candidates: List<Int>,
     given: Boolean,
     highlight: CellHighlight,
     clash: Boolean,
@@ -279,7 +314,11 @@ private fun RowScope.SudokuCell(
         modifier =
             Modifier
                 .weight(1f)
-                .aspectRatio(1f),
+                .aspectRatio(1f)
+                .semantics {
+                    contentDescription = "Row ${row + 1}, column ${col + 1}" +
+                        if (cell == '0') ", candidates ${candidates.joinToString()}" else ", $cell"
+                },
         shape = RectangleShape,
         color = container,
         contentColor = content,
@@ -289,13 +328,30 @@ private fun RowScope.SudokuCell(
         Box(
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text =
-                    if (cell == '0') {
-                        ""
-                    } else {
-                        cell.toString()
-                    },
+            if (cell == '0' && candidates.isNotEmpty()) {
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val noteSize = (maxWidth.value / 4.4f).coerceIn(7f, 14f)
+                    Column(Modifier.fillMaxWidth()) {
+                    (1..9).chunked(3).forEach { rowDigits ->
+                        Row(Modifier.fillMaxWidth()) {
+                            rowDigits.forEach { digit ->
+                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        if (digit in candidates) digit.toString() else " ",
+                                        color = SudokuYours,
+                                        fontSize = noteSize.sp,
+                                        lineHeight = (noteSize * 1.12f).sp,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                }
+            } else if (cell != '0') {
+                Text(
+                text = cell.toString(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight =
                     if (given) {
@@ -303,7 +359,8 @@ private fun RowScope.SudokuCell(
                     } else {
                         FontWeight.Medium
                     },
-            )
+                )
+            }
         }
     }
 }

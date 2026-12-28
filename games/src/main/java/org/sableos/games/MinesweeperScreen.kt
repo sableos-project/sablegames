@@ -1,6 +1,8 @@
 package org.sableos.games
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -135,7 +137,7 @@ internal fun MinesweeperScreen() {
                 " · ${MINE_COUNT - view.count { it == 'F' }} mines left",
         status = status,
         hint = t("n9_9_field_10_mines"),
-        touchOnlyHint = "Tap a square to reveal it. Choose Flag to mark a suspected mine.",
+        touchOnlyHint = "Tap to reveal; hold to flag. Flag mode also marks with a tap.",
         actions =
             listOf(
                 GameAction(label = t("reveal"), key = "Space", active = !flagMode, onClick = { flagMode = false }),
@@ -169,6 +171,11 @@ internal fun MinesweeperScreen() {
                                     cursorY = y
                                     selectCell(x, y)
                                 },
+                                onLongClick = {
+                                    cursorX = x
+                                    cursorY = y
+                                    applyResponse(GamesCore.minesweeperToggleFlag(state, x, y))
+                                },
                             )
                         }
                     }
@@ -178,12 +185,14 @@ internal fun MinesweeperScreen() {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MinesweeperCell(
     cell: Char,
     cursor: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     val hidden = cell == 'H' || cell == '#'
     val flagged = cell == 'F'
@@ -206,10 +215,10 @@ private fun MinesweeperCell(
         }
 
     Surface(
-        onClick = onClick,
         modifier =
             modifier
-                .aspectRatio(1f),
+                .aspectRatio(1f)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         shape = MaterialTheme.shapes.extraSmall,
         color = container,
         contentColor = content,

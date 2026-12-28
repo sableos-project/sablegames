@@ -551,6 +551,7 @@ internal object GameCatalog {
                             "Each row, each column and each 3 × 3 box holds every digit once.",
                             "The white digits are given and can't change. A digit that clashes shows in coral.",
                             "Erase or undo freely; the puzzle is done when every cell is right.",
+                            "Use Notes on the number pad to toggle a possible digit in an empty cell.",
                         ),
                     ),
                 ),
@@ -576,6 +577,7 @@ internal object GameCatalog {
                                     "1-9, or W E R S D F Z X C"
                                 }
                             },
+                            FixedKey("Pencil marks") { "Right Shift or Ctrl + digit" },
                             menuKey,
                         ),
                     ),

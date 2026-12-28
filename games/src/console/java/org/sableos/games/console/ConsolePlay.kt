@@ -1,6 +1,18 @@
 package org.sableos.games.console
 
 import android.view.KeyEvent
+import kotlin.math.abs
+import org.sableos.games.touchStatus
+import org.sableos.games.TouchImmersive
+import org.sableos.games.LocalDeviceProfile
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,14 +41,12 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.isActive
-import org.sableos.games.DeviceProfile
 import org.sableos.games.GamesText
 import org.sableos.games.HoldControl
 import java.io.IOException
@@ -80,6 +90,8 @@ class PlaySession(
         it.tiltY = lean.second
         it.update(dt)
     }
+
+    fun resize(aspect: Double) = safely { it.resize(aspect) }
 
     fun step(step: TiltStep) = safely { it.tilt(step) }
 
@@ -157,7 +169,8 @@ internal fun ColumnScope.PlayScreen(
     val session = remember(m.id) { PlaySession.open(state, game, keysOnly) }
     val held = remember { mutableSetOf<Int>() }
     val touchHeld = remember { mutableSetOf<Int>() }
-    val touchFirst = !DeviceProfile.current(LocalConfiguration.current).hasKeyboard
+    val touchFirst = !LocalDeviceProfile.current.hasKeyboard
+    var leanTouch by remember { mutableStateOf(0.0 to 0.0) }
     val tilt = state.tilt
 
     fun quit() {
@@ -170,6 +183,7 @@ internal fun ColumnScope.PlayScreen(
         state.progress.markPlayed(m.id)
         onDispose { session.save() }
     }
+    TouchImmersive(session.running)
     DisposableEffect(session.keysOnly) {
         if (tiltGame && !session.keysOnly) {
             tilt.filter.sensitivity = state.progress.sensitivity
@@ -192,7 +206,7 @@ internal fun ColumnScope.PlayScreen(
                 last = now
                 val lean =
                     ConsoleKeys.heldLean(held + touchHeld, tiltGame)
-                        ?: if (tiltGame && !session.keysOnly) tilt.x to tilt.y else 0.0 to 0.0
+                        ?: if (tiltGame && !session.keysOnly) tilt.x to tilt.y else leanTouch
                 session.tick(dt, lean)
             }
         }
@@ -201,11 +215,12 @@ internal fun ColumnScope.PlayScreen(
         if (!session.running) {
             held.clear()
             touchHeld.clear()
+            leanTouch = 0.0 to 0.0
         }
     }
     val leftAt = remember(session) { state.backgrounded }
     LaunchedEffect(state.backgrounded) { if (state.backgrounded != leftAt && session.running) session.pause() }
-    val menu = remember(session) { PauseMenu(state, session, tiltGame) { quit() } }
+    val menu = remember(session) { PauseMenu(state, session, tiltGame, m.id, touchFirst) { quit() } }
     ConsoleKeyHandler { event ->
         if (event.action == KeyEvent.ACTION_UP) return@ConsoleKeyHandler held.remove(event.keyCode)
         if (event.action != KeyEvent.ACTION_DOWN) return@ConsoleKeyHandler false
@@ -229,13 +244,19 @@ internal fun ColumnScope.PlayScreen(
         }
     }
     Row(
-        modifier = Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 12.dp),
+        modifier = Modifier.fillMaxWidth().height(if (touchFirst) 56.dp else 32.dp).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(m.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         Text(
-            session.status,
+            if (touchFirst && session.status.startsWith("Up/Down choose")) {
+                "Choose maze options"
+            } else if (touchFirst) {
+                touchStatus(session.status)
+            } else {
+                session.status
+            },
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -243,8 +264,15 @@ internal fun ColumnScope.PlayScreen(
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f),
         )
+        if (touchFirst && session.running) {
+            Box(
+                Modifier.size(48.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp))
+                    .clickable { session.pause() },
+                contentAlignment = Alignment.Center,
+            ) { Text("Pause", fontSize = 12.sp) }
+        }
     }
-    Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(4.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(4.dp).clipToBounds(), contentAlignment = Alignment.Center) {
         val error = session.error
         when {
             error != null -> {
@@ -261,8 +289,47 @@ internal fun ColumnScope.PlayScreen(
             }
 
             else -> {
-                GameCanvas(session.ops, session.cols, session.rows, Modifier.fillMaxSize(), session.pictures)
-                session.over?.let { OverBanner(it) }
+                val canvasModifier = Modifier.fillMaxSize().then(
+                    if (touchFirst && tiltGame && ConsoleKeys.isBundledMotion(m.id)) {
+                        Modifier.onSizeChanged { px ->
+                            if (px.height > 0) session.resize(px.width.toDouble() / px.height)
+                        }
+                    } else {
+                        Modifier
+                    },
+                ).then(
+                    if (touchFirst && tiltGame && session.keysOnly) {
+                        Modifier.pointerInput(session) {
+                            var drag = Offset.Zero
+                            detectDragGestures(
+                                onDragStart = { drag = Offset.Zero },
+                                onDragCancel = { leanTouch = 0.0 to 0.0 },
+                                onDragEnd = {
+                                    if (ConsoleKeys.isDiscrete(m.id) && drag.getDistance() > 12f) {
+                                        session.step(
+                                            if (abs(drag.x) > abs(drag.y)) {
+                                                if (drag.x > 0) TiltStep.Right else TiltStep.Left
+                                            } else {
+                                                if (drag.y > 0) TiltStep.Down else TiltStep.Up
+                                            },
+                                        )
+                                    }
+                                    leanTouch = 0.0 to 0.0
+                                },
+                            ) { _, delta ->
+                                drag += delta
+                                if (!ConsoleKeys.isDiscrete(m.id)) {
+                                    val reach = minOf(size.width, size.height).coerceAtLeast(1) * 0.22
+                                    leanTouch = (drag.x / reach).coerceIn(-1.0, 1.0) to (drag.y / reach).coerceIn(-1.0, 1.0)
+                                }
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
+                GameCanvas(session.ops, session.cols, session.rows, canvasModifier, session.pictures, clipGrid = touchFirst)
+                session.over?.let { OverBanner(if (touchFirst) touchStatus(it) else it) }
             }
         }
     }
@@ -273,6 +340,17 @@ internal fun ColumnScope.PlayScreen(
                 listOf(ConsoleAction("Restart", primary = true, onClick = session::restart), ConsoleAction("Library", onClick = ::quit)),
             )
             session.running -> {
+                if (tiltGame) {
+                    val actions = if (ConsoleKeys.isBundledMotion(m.id)) {
+                        ConsoleKeys.motionActions(m.id, session.status)
+                    } else {
+                        listOf("Action" to "space", "Confirm" to "enter")
+                    }
+                    actions.chunked(4).forEach { row ->
+                        ConsoleActionBar(row.map { (label, name) -> ConsoleAction(label) { session.key(name) } })
+                    }
+                    if (session.keysOnly) ConsoleHint(if (ConsoleKeys.isDiscrete(m.id)) "Swipe to move" else "Drag to steer")
+                } else {
                 ConsoleTouchPad(
                     gameId = m.id,
                     onDown = { code ->
@@ -287,6 +365,7 @@ internal fun ColumnScope.PlayScreen(
                     onKey = session::key,
                     onPause = session::pause,
                 )
+                }
             }
         }
     } else {
@@ -399,6 +478,8 @@ private class PauseMenu(
     private val state: ConsoleState,
     private val session: PlaySession,
     private val tiltGame: Boolean,
+    private val gameId: String,
+    private val touchFirst: Boolean,
     private val quit: () -> Unit,
 ) {
     private var selected by mutableIntStateOf(0)
@@ -442,14 +523,25 @@ private class PauseMenu(
                         version++
                     }
             }
-            list +=
+            if (!touchFirst || state.tilt.available) list +=
                 Item(
                     'K',
-                    GamesText.t("console_play_with_keys"),
+                    if (touchFirst) "Touch mode" else GamesText.t("console_play_with_keys"),
                     GamesText.t(if (session.keysOnly) "console_on" else "console_off"),
                 ) {
-                    session.keysOnly = !session.keysOnly
+                    if (state.tilt.available) {
+                        session.keysOnly = !session.keysOnly
+                        if (!session.keysOnly) state.tilt.level()
+                    }
                 }
+        }
+        if (touchFirst) {
+            ConsoleKeys.pauseActions(gameId).forEachIndexed { index, (label, key) ->
+                list += Item(('1'.code + index).toChar(), label) {
+                    session.key(key)
+                    session.paused = false
+                }
+            }
         }
         list += Item('Q', GamesText.t("console_quit")) { quit() }
         return list
@@ -500,7 +592,7 @@ private class PauseMenu(
                     selected = i == selected,
                     onClick = item.act,
                     lead = {
-                        Text(
+                        if (!touchFirst) Text(
                             item.letter.toString(),
                             color = MaterialTheme.colorScheme.primary,
                             fontSize = 13.sp,
