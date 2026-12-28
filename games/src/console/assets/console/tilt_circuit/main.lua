@@ -4,6 +4,9 @@
 -- (OpenGameArt, CC-BY 3.0), their pieces laid out into these circuits and cut into 10-cell
 -- squares; the cars are EdSquare's "Top Down F1 Cars" (CC0).
 local VIEW = 12
+local camera_w = VIEW
+function resize(aspect) camera_w = math.max(VIEW, math.min(36, math.floor(VIEW * aspect + 0.5))) end
+
 local TILE = 10
 local EASY = {
   { 7.408, 3.875, 12.408, 3.875 },
@@ -286,7 +289,10 @@ function update(dt)
 end
 
 function key(name)
-  if menu and (name == "space" or name == "enter") then
+  if menu and (name == "easy" or name == "twisty") then
+    choice = name == "easy" and 1 or 2
+    report()
+  elseif menu and (name == "space" or name == "enter") then
     start_race()
   elseif name == "c" then
     mine = mine % #COLORS + 1
@@ -339,15 +345,17 @@ end
 
 function draw()
   if menu then
+    sable.grid(VIEW, VIEW)
     draw_menu()
     return
   end
+  sable.grid(camera_w, VIEW)
   -- The camera looks a little ahead of the car.
-  local ox = car.x + math.cos(car.a) * 1.5 - VIEW / 2
+  local ox = car.x + math.cos(car.a) * 1.5 - camera_w / 2
   local oy = car.y + math.sin(car.a) * 1.5 - VIEW / 2
-  sable.rect(0, 0, VIEW, VIEW, "#2F5B3A")
+  sable.rect(0, 0, camera_w, VIEW, "#2F5B3A")
   for _, t in ipairs(circuit.tile_list) do
-    if t[1] < ox + VIEW and t[1] + TILE > ox and t[2] < oy + VIEW and t[2] + TILE > oy then
+    if t[1] < ox + camera_w and t[1] + TILE > ox and t[2] < oy + VIEW and t[2] + TILE > oy then
       sable.image(t[1] - ox, t[2] - oy, TILE, TILE, t[3])
     end
   end

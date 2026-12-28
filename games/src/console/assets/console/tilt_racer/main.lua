@@ -2,9 +2,13 @@
 -- traffic, and see how far you get; the road speeds up as you go. Space gives a short boost and C
 -- changes the colour of your car. The cars are EdSquare's "Top Down F1 Cars" (OpenGameArt, CC0).
 local W, H = 12, 12
+local requested_h = H
 local ROAD_LEFT, ROAD_RIGHT = 1.5, 10.5
 local LANES = { 3, 6, 9 }
 local CAR_W, CAR_H, CAR_Y = 1.6, 2.0, 9.4
+
+-- Resize only camera/depth; preserve distance and relative positions.
+local function player_y() return H - 2.6 end
 local STEER = 9            -- cells a second at a full lean
 local START_SPEED, TOP_SPEED, SPEED_UP = 6, 18, 0.12
 local METRES_PER_CELL = 4
@@ -31,7 +35,18 @@ local function report()
   sable.score(math.floor(distance * METRES_PER_CELL))
 end
 
+function resize(aspect)
+  requested_h = math.max(12, math.min(30, math.floor(W / aspect + 0.5)))
+  local delta = requested_h - H
+  H = requested_h
+  CAR_Y = player_y()
+  if traffic then for _, c in ipairs(traffic) do c.y = c.y + delta end end
+  sable.grid(W, H)
+end
+
 function init()
+  H = requested_h
+  CAR_Y = player_y()
   sable.grid(W, H)
   x, speed, distance, traffic = (W - CAR_W) / 2, START_SPEED, 0, {}
   spawn_in, stripes, boost, cooldown, crashed = 1.0, 0, 0, 0, false

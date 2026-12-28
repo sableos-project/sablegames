@@ -192,6 +192,11 @@ class LuaGame(
         call("update", LuaValue.valueOf(dtSeconds))
     }
 
+    /** A camera may opt in to an aspect-aware view; game rules and current run stay intact. */
+    fun resize(aspect: Double) {
+        call("resize", LuaValue.valueOf(aspect.coerceIn(0.4, 3.0)))
+    }
+
     fun tilt(step: TiltStep) {
         call("tilt", LuaValue.valueOf(step.key))
     }

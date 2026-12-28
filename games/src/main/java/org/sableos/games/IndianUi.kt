@@ -2,6 +2,8 @@ package org.sableos.games
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -149,6 +151,19 @@ internal fun HandRow(
     faceDown: Boolean = false,
     onClick: (Int) -> Unit = {},
 ) {
+    if (!LocalDeviceProfile.current.hasKeyboard) {
+        val width = cardWidth.coerceAtLeast(40.dp)
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            cards.forEachIndexed { i, card ->
+                PlayingCard(card, width, width * 1.4f, style = style, cursor = showCursor && i == cursor,
+                    picked = i in picked, faceDown = faceDown, onClick = { onClick(i) })
+            }
+        }
+        return
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val avail = maxWidth
         val gapWidth = 6.dp
@@ -214,7 +229,8 @@ internal fun TableSurface(
     // In the games shell the card table is green felt with a brass rim; elsewhere it follows the theme.
     val felt = LocalGameShell.current != null
     Surface(
-        modifier = Modifier.size(side),
+        modifier = if (LocalDeviceProfile.current.hasKeyboard) Modifier.size(side) else
+            Modifier.width(LocalBoardWidth.current ?: side).height(side),
         shape = MaterialTheme.shapes.large,
         color = if (felt) TableFelt else MaterialTheme.colorScheme.surface,
         border = if (felt) BorderStroke(4.dp, TableBrass) else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
@@ -542,6 +558,7 @@ internal fun IndianGamesApp(
     var chips by remember { mutableIntStateOf(ChipBank.load(context)) }
     var clockwise by remember { mutableStateOf(TableDirection.load(context)) }
     val id = open
+    if (LocalGameShell.current?.visible != false) TouchGameOrientation(id ?: "cards")
     // Under the games shell, Back from a game goes to the shell's title, and its menus own Back.
     BackHandler(enabled = id != null && LocalGameShell.current?.suspended != true) { open = null }
     val random = remember { Random(System.nanoTime()) }

@@ -129,6 +129,7 @@ internal fun DrawScope.drawHud(
     cam: TbCam,
     m: TextMeasurer,
     keyLabels: List<String>,
+    hasKeyboard: Boolean = true,
 ) {
     val s = cam.s
     val big = s * 0.058f
@@ -155,7 +156,7 @@ internal fun DrawScope.drawHud(
     // A reminder of the controls while you settle in on the first wave.
     if (run.wave == 1 && run.runTime < HINT_SECONDS && run.phase != TbPhase.Draft) {
         val a = (1f - (run.runTime - (HINT_SECONDS - 1.5f)) / 1.5f).coerceIn(0f, 1f)
-        hudText(m, "W A S D MOVE  ·  J L TURN  ·  SPACE FIRE  ·  X DASH", s / 2f, cam.vh * 0.9f, s * 0.03f, Color.White.copy(alpha = a), align = 1)
+        hudText(m, if (hasKeyboard) "W A S D MOVE  ·  J L TURN  ·  SPACE FIRE  ·  X DASH" else "DRAG TO TURN  ·  HOLD MOVE OR FIRE", s / 2f, cam.vh * 0.9f, s * 0.03f, Color.White.copy(alpha = a), align = 1)
     }
     // Toasts and the streak.
     var ty = s * 0.115f
@@ -175,7 +176,7 @@ internal fun DrawScope.drawHud(
         shown++
     }
     if (run.phase == TbPhase.Ready) drawReady(run, cam, m)
-    drawBar(run, art, cam, m, keyLabels)
+    drawBar(run, art, cam, m, keyLabels, hasKeyboard)
 }
 
 private fun DrawScope.drawCoin(
@@ -250,6 +251,7 @@ private fun DrawScope.drawBar(
     cam: TbCam,
     m: TextMeasurer,
     keyLabels: List<String>,
+    hasKeyboard: Boolean,
 ) {
     val s = cam.s
     val bh = s * TB_BAR_SHARE
@@ -301,7 +303,7 @@ private fun DrawScope.drawBar(
         )
         if (on) drawRoundRect(col.copy(alpha = 0.22f), Offset(x, ky), Size(kw, kw), CornerRadius(s * 0.012f))
         drawRoundRect(if (on) col else Color(0xFF1A1612), Offset(x, ky), Size(kw, kw), CornerRadius(s * 0.012f), style = Stroke(if (on) s * 0.006f else s * 0.003f))
-        hudText(m, "[${keyLabels.getOrElse(i) { w.badge }}]", x + kw / 2f, ky + kw * 0.2f, s * 0.042f, (if (afford) Color(0xFFE6E0D2) else Color(0xFF857F73)), align = 1)
+        hudText(m, if (hasKeyboard) "[${keyLabels.getOrElse(i) { w.badge }}]" else w.badge, x + kw / 2f, ky + kw * 0.2f, s * 0.042f, (if (afford) Color(0xFFE6E0D2) else Color(0xFF857F73)), align = 1)
         if (on) {
             val cd = (run.fireCd / (w.fireMs / 1000f * run.fireMult)).coerceIn(0f, 1f)
             drawRect(col.copy(alpha = 0.9f), Offset(x + kw * 0.1f, ky + kw * 0.86f), Size(kw * 0.8f * (1f - cd), kw * 0.07f))

@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -126,6 +127,7 @@ fun GameCanvas(
     rows: Int,
     modifier: Modifier = Modifier,
     pictures: Map<String, ImageBitmap> = emptyMap(),
+    clipGrid: Boolean = false,
 ) {
     val named = ConsolePalette.colors()
     val paint =
@@ -138,59 +140,66 @@ fun GameCanvas(
         val cell = minOf(size.width / cols, size.height / rows)
         val left = (size.width - cell * cols) / 2
         val top = (size.height - cell * rows) / 2
-        for (op in ops) {
-            when (op) {
-                is DrawOp.Rect -> {
-                    drawRoundRect(
-                        ConsolePalette.resolve(op.color, named),
-                        Offset(left + op.x.toFloat() * cell, top + op.y.toFloat() * cell),
-                        Size(op.w.toFloat() * cell, op.h.toFloat() * cell),
-                        CornerRadius(cell * CORNER),
-                    )
-                }
-
-                is DrawOp.Circle -> {
-                    drawCircle(
-                        ConsolePalette.resolve(op.color, named),
-                        op.r.toFloat() * cell,
-                        Offset(
-                            left + op.x.toFloat() * cell,
-                            top + op.y.toFloat() * cell,
-                        ),
-                    )
-                }
-
-                is DrawOp.Text -> {
-                    paint.color = ConsolePalette.resolve(op.color, named).toArgb()
-                    paint.textSize = op.size.toFloat() * cell
-                    val baseline = top + op.y.toFloat() * cell - (paint.descent() + paint.ascent()) / 2
-                    drawContext.canvas.nativeCanvas.drawText(op.text, left + op.x.toFloat() * cell, baseline, paint)
-                }
-
-                is DrawOp.Poly -> {
-                    val path = Path()
-                    path.moveTo(left + op.xs[0].toFloat() * cell, top + op.ys[0].toFloat() * cell)
-                    for (k in 1 until op.xs.size) {
-                        path.lineTo(left + op.xs[k].toFloat() * cell, top + op.ys[k].toFloat() * cell)
-                    }
-                    path.close()
-                    drawPath(path, ConsolePalette.resolve(op.color, named))
-                }
-
-                is DrawOp.Image -> {
-                    val image = pictures[op.name] ?: continue
-                    // Both edges rounded, so pictures laid side by side (a track in squares) meet exactly.
-                    val x0 = (left + op.x * cell).roundToInt()
-                    val y0 = (top + op.y * cell).roundToInt()
-                    val x1 = (left + (op.x + op.w) * cell).roundToInt()
-                    val y1 = (top + (op.y + op.h) * cell).roundToInt()
-                    rotate(op.angle.toFloat(), Offset((x0 + x1) / 2f, (y0 + y1) / 2f)) {
-                        drawImage(
-                            image,
-                            dstOffset = IntOffset(x0, y0),
-                            dstSize = IntSize(x1 - x0, y1 - y0),
-                            filterQuality = FilterQuality.Medium,
+        clipRect(
+            left = if (clipGrid) left else 0f,
+            top = if (clipGrid) top else 0f,
+            right = if (clipGrid) left + cell * cols else size.width,
+            bottom = if (clipGrid) top + cell * rows else size.height,
+        ) {
+            for (op in ops) {
+                when (op) {
+                    is DrawOp.Rect -> {
+                        drawRoundRect(
+                            ConsolePalette.resolve(op.color, named),
+                            Offset(left + op.x.toFloat() * cell, top + op.y.toFloat() * cell),
+                            Size(op.w.toFloat() * cell, op.h.toFloat() * cell),
+                            CornerRadius(cell * CORNER),
                         )
+                    }
+
+                    is DrawOp.Circle -> {
+                        drawCircle(
+                            ConsolePalette.resolve(op.color, named),
+                            op.r.toFloat() * cell,
+                            Offset(
+                                left + op.x.toFloat() * cell,
+                                top + op.y.toFloat() * cell,
+                            ),
+                        )
+                    }
+
+                    is DrawOp.Text -> {
+                        paint.color = ConsolePalette.resolve(op.color, named).toArgb()
+                        paint.textSize = op.size.toFloat() * cell
+                        val baseline = top + op.y.toFloat() * cell - (paint.descent() + paint.ascent()) / 2
+                        drawContext.canvas.nativeCanvas.drawText(op.text, left + op.x.toFloat() * cell, baseline, paint)
+                    }
+
+                    is DrawOp.Poly -> {
+                        val path = Path()
+                        path.moveTo(left + op.xs[0].toFloat() * cell, top + op.ys[0].toFloat() * cell)
+                        for (k in 1 until op.xs.size) {
+                            path.lineTo(left + op.xs[k].toFloat() * cell, top + op.ys[k].toFloat() * cell)
+                        }
+                        path.close()
+                        drawPath(path, ConsolePalette.resolve(op.color, named))
+                    }
+
+                    is DrawOp.Image -> {
+                        val image = pictures[op.name] ?: continue
+                        // Both edges rounded, so pictures laid side by side (a track in squares) meet exactly.
+                        val x0 = (left + op.x * cell).roundToInt()
+                        val y0 = (top + op.y * cell).roundToInt()
+                        val x1 = (left + (op.x + op.w) * cell).roundToInt()
+                        val y1 = (top + (op.y + op.h) * cell).roundToInt()
+                        rotate(op.angle.toFloat(), Offset((x0 + x1) / 2f, (y0 + y1) / 2f)) {
+                            drawImage(
+                                image,
+                                dstOffset = IntOffset(x0, y0),
+                                dstSize = IntSize(x1 - x0, y1 - y0),
+                                filterQuality = FilterQuality.Medium,
+                            )
+                        }
                     }
                 }
             }

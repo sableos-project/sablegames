@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import org.sableos.games.GamesText
+import org.sableos.games.TouchGameOrientation
 
 /** Where the console is. */
 sealed interface ConsoleRoute {
@@ -120,6 +121,13 @@ fun ConsoleApp(state: ConsoleState) {
     // event: hand it to the screen's own Back key (pause, close the menu, back to the library).
     // In the library Back is left to the system, which leaves the app.
     val keys = LocalConsoleKeys.current
+    TouchGameOrientation(
+        when (val route = state.route) {
+            is ConsoleRoute.Level -> route.id
+            is ConsoleRoute.Play -> route.id
+            else -> "console"
+        },
+    )
     BackHandler(enabled = state.route != ConsoleRoute.Library) {
         if (!consoleBack(keys)) back(state)
     }

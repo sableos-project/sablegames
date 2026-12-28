@@ -131,6 +131,7 @@ internal fun TeenPattiScreen(
     }
 
     GameFrame(
+        touchCanvas = TouchCanvas.Table,
         title = "Teen Patti",
         subtitle = "Practice chips only: they have no value",
         statusLabel = "chips",
@@ -305,25 +306,42 @@ internal fun RummyScreen(
         gaps = emptySet()
     }
 
+    fun moveCardTo(to: Int) {
+        if (to !in hand.indices) return
+        val from = picked
+        if (from != null && from in hand.indices && to != from) {
+            val h = hand.toMutableList()
+            h.add(to, h.removeAt(from))
+            setHand(h, keepGroups = true)
+            picked = to
+        }
+        cursor = to
+    }
+
+    fun togglePicked() {
+        picked = if (picked == null && cursor in hand.indices) cursor else null
+    }
+
+    fun splitGroup() {
+        if (cursor in 0 until hand.lastIndex) gaps = if (cursor in gaps) gaps - cursor else gaps + cursor
+    }
+
+    fun groupHand() {
+        RummyMelds.arrange(hand, game.wild).let { (h, g) ->
+            setHand(h)
+            gaps = g
+            picked = null
+        }
+    }
+
     GameKeyHandler(GameKind.Indian, CardRules.rummy) { command ->
         when (command) {
             is GameCommand.Move -> {
-                val p = picked
-                if (command.dx != 0) {
-                    val to = (cursor + command.dx).coerceIn(0, hand.lastIndex)
-                    if (p != null && to != cursor) {
-                        val h = hand.toMutableList()
-                        h.add(to, h.removeAt(cursor))
-                        // The card moves into whichever group it lands in; the groups stay.
-                        setHand(h, keepGroups = true)
-                        picked = to
-                    }
-                    cursor = to
-                }
+                if (command.dx != 0 && hand.isNotEmpty()) moveCardTo((cursor + command.dx).coerceIn(0, hand.lastIndex))
             }
 
             GameCommand.Select -> {
-                picked = if (picked == null) cursor else null
+                togglePicked()
             }
 
             GameCommand.Primary -> {
@@ -350,11 +368,7 @@ internal fun RummyScreen(
                     }
 
                     'G' -> {
-                        RummyMelds.arrange(hand, game.wild).let { (h, g) ->
-                            game =
-                                game.copy(hands = listOf(h) + game.hands.drop(1))
-                            ; gaps = g
-                        }
+                        groupHand()
                     }
 
                     'O' -> {
@@ -363,7 +377,7 @@ internal fun RummyScreen(
 
                     // V starts or ends a group after the cursor's card, so you make your own melds.
                     'V' -> {
-                        if (cursor < hand.lastIndex) gaps = if (cursor in gaps) gaps - cursor else gaps + cursor
+                        splitGroup()
                     }
 
                     'H' -> {
@@ -386,6 +400,7 @@ internal fun RummyScreen(
     }
 
     GameFrame(
+        touchCanvas = TouchCanvas.Table,
         title = title,
         subtitle = "Make two sequences, one pure, and sets with the rest",
         statusLabel = "points left",
@@ -400,7 +415,17 @@ internal fun RummyScreen(
                 GameAction("Throw", "Enter") { throwCard() },
                 GameAction("Hint", "H") { hint = RummyMelds.hint(hand, game.wild, game.drawn, game.top) },
                 GameAction("Declare", "M", active = status.second) { game = game.declare(cursor) },
-            ),
+            ) + if (!LocalDeviceProfile.current.hasKeyboard) {
+                listOf(
+                    GameAction(if (picked == null) "Pick card" else "Put card", "Space", active = picked != null) { togglePicked() },
+                    GameAction("Split group", "V") { splitGroup() },
+                    GameAction("Auto group", "G") { groupHand() },
+                    GameAction("Sort", "O") { setHand(IndianCards.sorted(hand)); picked = null },
+                )
+            } else {
+                emptyList()
+            },
+        touchOnlyHint = "Tap a card to select it. Pick card, tap a new position, then Put card. Split or auto group to arrange melds.",
     ) { side ->
         val (cw, ch) = cardSize(side)
         TableSurface(side) {
@@ -505,7 +530,7 @@ internal fun RummyScreen(
                     cardHeight = ch,
                     style = style,
                     gaps = gaps,
-                    onClick = { cursor = it },
+                    onClick = { moveCardTo(it) },
                 )
             }
         }
@@ -623,6 +648,7 @@ internal fun TrickScreen(
     }
 
     GameFrame(
+        touchCanvas = TouchCanvas.Table,
         title = title,
         subtitle = "Round ${game.round + 1} of ${variant.rounds}",
         statusLabel = "you",
@@ -630,9 +656,24 @@ internal fun TrickScreen(
         hint = "Arrows choose a card · Enter plays · Up and Down set a bid · N starts a new game",
         actions =
             listOf(
-                GameAction(if (game.roundOver) "Next" else "Play", "Enter") { confirm() },
+                GameAction(
+                    when {
+                        game.roundOver -> "Next"
+                        game.phase == TrickPhase.Bid -> "Bid $bid"
+                        else -> "Play"
+                    },
+                    "Enter",
+                ) { confirm() },
                 GameAction("New", "N", tab = true) { game = TrickGame.newGame(variant, names, random) },
-            ),
+            ) + if (!LocalDeviceProfile.current.hasKeyboard && game.phase == TrickPhase.Bid && game.turn == 0) {
+                listOf(
+                    GameAction("Bid −", "↓") { bid = (bid - 1).coerceAtLeast(game.bidRange().first) },
+                    GameAction("Bid +", "↑") { bid = (bid + 1).coerceAtMost(game.bidRange().last) },
+                )
+            } else {
+                emptyList()
+            },
+        touchOnlyHint = "Tap cards to play. During bidding, use Bid − or Bid +, then confirm the bid.",
     ) { side ->
         val (cw, ch) = cardSize(side)
         TableSurface(side) {
@@ -771,7 +812,7 @@ internal fun TrickScreen(
                     showCursor = game.phase == TrickPhase.Play,
                     onClick = {
                         cursor = it
-                        confirm()
+                        if (game.phase == TrickPhase.Play) confirm()
                     },
                 )
             }
@@ -861,6 +902,7 @@ internal fun BluffScreen(random: Random) {
 
     val claimName = IndianCards.rankName(game.claim)
     GameFrame(
+        touchCanvas = TouchCanvas.Table,
         title = "Bluff",
         subtitle = "Get rid of your cards, lie if you must",
         statusLabel = "claim",
@@ -870,6 +912,7 @@ internal fun BluffScreen(random: Random) {
             listOf(
                 GameAction("Put down", "Enter") { play() },
                 GameAction("Call", "B", active = game.canCall()) { call() },
+                GameAction("Clear selection", "Del") { picked = emptySet() },
                 GameAction("New", "N", tab = true) { game = BluffGame.deal(random, names) },
             ),
     ) { side ->
@@ -927,7 +970,7 @@ internal fun BluffScreen(random: Random) {
                 HandRow(game.hands[0], cursor, picked, cw, ch, onClick = {
                     cursor = it
                     picked =
-                        if (it in picked) picked - it else picked + it
+                        if (it in picked) picked - it else if (picked.size < 4) picked + it else picked
                 })
             }
         }
@@ -1002,6 +1045,7 @@ internal fun DonkeyScreen(random: Random) {
     }
 
     GameFrame(
+        touchCanvas = TouchCanvas.Table,
         title = "Donkey",
         subtitle = "Pass cards, get four of a kind, grab a spoon",
         statusLabel = "letters",
@@ -1129,6 +1173,7 @@ internal fun GulamChoorScreen(random: Random) {
     }
 
     GameFrame(
+        touchCanvas = TouchCanvas.Table,
         title = "Gulam Choor",
         subtitle = "Don't be left with the odd Jack",
         statusLabel = "pairs out",

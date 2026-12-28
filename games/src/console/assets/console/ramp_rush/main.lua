@@ -3,6 +3,11 @@
 -- air, leaning rolls the car, and each full roll you land takes a second off your time. Land on
 -- your wheels or start again from the last flag. Three tracks; C changes the car's colour.
 local VIEW = 12
+local camera_w = VIEW
+function resize(aspect)
+  camera_w = math.max(VIEW, math.min(36, math.floor(VIEW * aspect + 0.5)))
+  sable.grid(camera_w, VIEW)
+end
 local HORIZON = 4.6
 local CAM_BACK, CAM_UP = 3.2, 2.1
 local DRAW = 110             -- segments drawn ahead
@@ -101,7 +106,7 @@ local function report()
 end
 
 function init()
-  sable.grid(VIEW, VIEW)
+  sable.grid(camera_w, VIEW)
   rolls_total, finished, total = 0, false, 0
   start_track(1)
   report()
@@ -240,7 +245,7 @@ end
 local CANYON = 9    -- how far below the road a gap's floor lies
 
 local function band(y, h, color)
-  sable.poly({ 0, y, VIEW, y, VIEW, y + h, 0, y + h }, color)
+  sable.poly({ 0, y, camera_w, y, camera_w, y + h, 0, y + h }, color)
 end
 
 local function quad(fx, fy, fw, nx, ny, nw, color)
@@ -253,7 +258,7 @@ local function scenery(p, base_x)
   if i % 7 ~= 0 or p.s.kind == "gap" then return end
   local side = (i % 14 == 0) and 1 or -1
   local far_out = 3.2 + (i * 37 % 5) * 0.6
-  local sx = VIEW / 2 + (p.s.x + side * far_out - base_x) * p.sc * VIEW / 2
+  local sx = camera_w / 2 + (p.s.x + side * far_out - base_x) * p.sc * VIEW / 2
   local unit = p.sc * VIEW / 2
   if (i * 13) % 3 == 0 then
     local w, h = 1.2 * unit, 0.75 * unit
@@ -267,11 +272,10 @@ end
 function draw()
   local a = seg(car.z)
   local turn = a.x * 0.08
-  sable.image(0, 0, VIEW, HORIZON + 0.2, "sky.png")
+  sable.image(0, 0, camera_w, HORIZON + 0.2, "sky.png")
   for _, m in ipairs({ { "mesa_far.png", 14, 3.5, 1 }, { "mesa_near.png", 16, 3.2, 2 } }) do
     local mx = -((turn * m[4] * 2) % m[2])
-    sable.image(mx, HORIZON - m[3] + 0.15, m[2], m[3], m[1])
-    sable.image(mx + m[2], HORIZON - m[3] + 0.15, m[2], m[3], m[1])
+    for x = mx, camera_w, m[2] do sable.image(x, HORIZON - m[3] + 0.15, m[2], m[3], m[1]) end
   end
   band(HORIZON, VIEW - HORIZON, SHADE.sand[FADE - 1])
 
@@ -289,7 +293,7 @@ function draw()
       local sc = 1 / dz
       proj[#proj + 1] = {
         i = i, s = s, sc = sc,
-        x = VIEW / 2 + (s.x - base_x) * sc * VIEW / 2,
+        x = camera_w / 2 + (s.x - base_x) * sc * VIEW / 2,
         y = HORIZON - (s.y - (s.kind == "gap" and CANYON or 0) - base_y) * sc * VIEW / 2,
         w = ROAD * sc * VIEW / 2,
         fade = math.min(FADE - 1, math.floor((dz / DRAW) ^ 0.8 * FADE)),
@@ -305,7 +309,7 @@ function draw()
       if s.kind == "gap" then
         if far.s.kind ~= "gap" then
           -- The far cliff of a canyon, below the road you land on.
-          sable.image(0, far.y, VIEW, h, "cliff.png")
+          sable.image(0, far.y, camera_w, h, "cliff.png")
         else
           band(far.y, h, SHADE[dark and "gap" or "gap2"][f])
         end
@@ -340,7 +344,7 @@ function draw()
   local _, ry = road_at(car.z)
   local lift = (car.h - ry) * 0.9
   local cw, ch = 3.0, 1.64
-  local carx = VIEW / 2 + (car.x * ROAD * 0.25) * VIEW / 2 / CAM_BACK
+  local carx = camera_w / 2 + (car.x * ROAD * 0.25) * VIEW / 2 / CAM_BACK
   local cary = 9.2 - lift
   local shadow = math.max(0.35, 1 - lift / 6)
   local _, _, under = road_at(car.z)
@@ -353,6 +357,6 @@ function draw()
   sable.image(carx - cw / 2, cary - ch / 2, cw, ch, "car_" .. COLORS[color] .. ".png", tiltdeg)
   if message_t > 0 then
     band(1.75, 1.3, "#00000044")
-    sable.text(VIEW / 2, 2.4, message, "#FFFFFF", 0.9)
+    sable.text(camera_w / 2, 2.4, message, "#FFFFFF", 0.9)
   end
 end

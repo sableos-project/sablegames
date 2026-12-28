@@ -94,5 +94,7 @@ class BoardTableTest {
         assertEquals(248.dp, boardSideFor(248.dp, 320.dp, 44.dp))
         // A tall phone scrolls: the board gives up the room for the seats and lines.
         assertEquals(282.dp, boardSideFor(360.dp, null, 78.dp))
+        assertEquals(12.dp, boardSideFor(300.dp, 90.dp, 78.dp))
+        assertEquals(0.dp, boardSideFor(300.dp, 50.dp, 78.dp))
     }
 }

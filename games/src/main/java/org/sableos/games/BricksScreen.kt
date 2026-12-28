@@ -205,13 +205,18 @@ internal fun BricksScreen() {
                 else -> game.score.toString()
             },
         hint = t("left_right_or_the_trackpad"),
+        touchOnlyHint = "Tap to launch or continue. Drag the paddle left and right to keep the ball in play.",
         actions =
             listOf(
                 GameAction(tab = true, label = if (paused) t("resume") else t("pause"), key = "P", active = paused) {
                     paused = !paused && game.launched && !selecting
                 },
                 GameAction(tab = true, label = "Levels", key = "N", onClick = ::select),
-            ),
+            ) + if (!LocalDeviceProfile.current.hasKeyboard && !selecting && !game.launched) {
+                listOf(GameAction("Launch", "Space", active = true, onClick = ::primary))
+            } else {
+                emptyList()
+            },
     ) { side ->
         if (selecting) {
             BricksLevelSelect(side.value, progress, cursor) { index ->

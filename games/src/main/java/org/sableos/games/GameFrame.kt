@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -22,11 +25,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -45,6 +56,7 @@ internal data class GameAction(
     val key: String,
     val active: Boolean = false,
     val tab: Boolean = false,
+    val menuOnly: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -69,13 +81,13 @@ internal object GameLayout {
         width: Dp,
         height: Dp,
         bar: Dp = Bar,
-    ): Dp = min(height - bar - Edge * 2, width - Edge * 2)
+    ): Dp = min(height - bar - Edge * 2, width - Edge * 2).coerceAtLeast(0.dp)
 
     /** The board's side in a tall window: the width, at most 72 % of the height. */
     fun tallBoardSide(
         width: Dp,
         height: Dp,
-    ): Dp = min(width - SableSpacing.ScreenHorizontal * 2, height * 0.72f)
+    ): Dp = min(width - SableSpacing.ScreenHorizontal * 2, height * 0.72f).coerceAtLeast(0.dp)
 }
 
 /** The width a board may fill in a square window, for boards that draw wider than they are tall. Null where the board is a square. */
@@ -101,6 +113,9 @@ private fun frameColors(shell: ShellPlay?): FrameColors {
     }
 }
 
+/** Only aspect-aware cameras and tables may use all of a non-square viewport. */
+internal enum class TouchCanvas { Square, Flexible, Table }
+
 /** One game's screen, laid out for the window ([GameLayout]). */
 @Composable
 internal fun GameFrame(
@@ -111,6 +126,8 @@ internal fun GameFrame(
     hint: String,
     actions: List<GameAction>,
     touchOnlyHint: String? = null,
+    touchCanvas: TouchCanvas = TouchCanvas.Square,
+    fixedTouchControls: Boolean = false,
     tallExtras: @Composable ColumnScope.() -> Unit = {},
     board: @Composable (side: Dp) -> Unit,
 ) {
@@ -134,7 +151,37 @@ internal fun GameFrame(
             val width = maxWidth
             val height = maxHeight
             val display = DisplayProfile(width.value, height.value, touchFirst = !profile.hasKeyboard)
-            if (display.shape == ScreenShape.Square) {
+            if (display.touchFirst) {
+                val barTabs = if (shell == null) actions.filter { it.tab || it.key == "P" } else listOf(tabs.first())
+                val buttons = actions.filterNot { it.tab || it.menuOnly || it in barTabs }
+                var showHint by remember(title) { mutableStateOf(true) }
+                LaunchedEffect(title) {
+                    delay(4200)
+                    showHint = false
+                }
+                Column(Modifier.fillMaxSize()) {
+                    TopBar(title, touchStatus(statusLabel), touchStatus(status), barTabs, colors, display)
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        TouchPlayLayout(
+                            actions = buttons,
+                            canvas = touchCanvas,
+                            fixedControls = fixedTouchControls,
+                            extras = tallExtras,
+                            board = board,
+                        )
+                        if (showHint && shell?.suspended != true) {
+                            Text(
+                                touchOnlyHint ?: touchHint(hint),
+                                modifier = Modifier.align(Alignment.TopCenter)
+                                    .background(colors.bar.copy(alpha = 0.90f), RoundedCornerShape(6.dp))
+                                    .padding(8.dp),
+                                color = colors.ink,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            } else if (display.shape == ScreenShape.Square) {
                 Column(Modifier.fillMaxSize()) {
                     TopBar(title, statusLabel, status, tabs, colors, display)
                     Box(Modifier.fillMaxSize().padding(GameLayout.Edge), contentAlignment = Alignment.Center) {
@@ -177,11 +224,82 @@ internal fun GameFrame(
                             }
                         }
                         Text(
-                            if (profile.hasKeyboard) hint else touchOnlyHint ?: touchHint(hint),
+                            hint,
                             color = colors.muted,
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+/** Controls use only their measured space; a wide camera is never constrained to a square column. */
+@Composable
+private fun TouchPlayLayout(
+    actions: List<GameAction>,
+    canvas: TouchCanvas,
+    fixedControls: Boolean,
+    extras: @Composable ColumnScope.() -> Unit,
+    board: @Composable (Dp) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val display = DisplayProfile(maxWidth.value, maxHeight.value, touchFirst = true)
+        val wide = maxWidth > maxHeight * 1.3f
+        val panelWidth = if (wide) maxWidth else display.contentMaxWidthDp.dp
+        val columns = if (wide) 5 else 3
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            TouchBoard(Modifier.weight(1f).fillMaxWidth(), canvas, board)
+            TouchPanel(
+                modifier = Modifier.widthIn(max = panelWidth).fillMaxWidth()
+                    .then(if (fixedControls) Modifier else Modifier.heightIn(max = display.touchControlMaxHeightDp.dp)),
+                actions = actions,
+                columns = columns,
+                scroll = !fixedControls,
+                extras = extras,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TouchBoard(modifier: Modifier, canvas: TouchCanvas, board: @Composable (Dp) -> Unit) {
+    BoxWithConstraints(modifier.padding(GameLayout.Edge).clipToBounds(), contentAlignment = Alignment.Center) {
+        val width = if (canvas == TouchCanvas.Square) minOf(maxWidth, DisplayProfile.TABLET_COLUMN_DP.dp) else maxWidth
+        val side = minOf(width, maxHeight)
+        if (side > 0.dp) {
+            Box(Modifier.width(width).height(maxHeight).clipToBounds().semantics { contentDescription = "Game board" }, contentAlignment = Alignment.Center) {
+                CompositionLocalProvider(LocalBoardWidth provides width) {
+                    board(side)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TouchPanel(
+    modifier: Modifier,
+    actions: List<GameAction>,
+    columns: Int,
+    scroll: Boolean,
+    extras: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier.then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(horizontal = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        extras()
+        actions.chunked(columns).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                row.forEach { action ->
+                    SableActionButton(
+                        text = action.label,
+                        modifier = Modifier.weight(1f).heightIn(min = DisplayProfile.MIN_TOUCH_DP.dp),
+                        primary = action.active,
+                        onClick = action.onClick,
+                    )
                 }
             }
         }
@@ -208,23 +326,43 @@ private fun TopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(
-            title.uppercase(),
-            color = colors.accent,
-            fontWeight = FontWeight.Bold,
-            fontSize = display.barTextSp.sp,
-            letterSpacing = 1.sp,
-            maxLines = 1,
-        )
-        Text(status, color = colors.ink, fontWeight = FontWeight.Bold, fontSize = display.barTextSp.sp, maxLines = 1)
-        Text(
-            statusLabel,
-            color = colors.muted,
-            fontSize = 11.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        if (display.touchFirst) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                Text(
+                    title.uppercase(),
+                    color = colors.accent,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = display.barTextSp.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    listOf(status, statusLabel).filter { it.isNotBlank() }.joinToString(" · "),
+                    color = colors.ink,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            Text(
+                title.uppercase(),
+                color = colors.accent,
+                fontWeight = FontWeight.Bold,
+                fontSize = display.barTextSp.sp,
+                letterSpacing = 1.sp,
+                maxLines = 1,
+            )
+            Text(status, color = colors.ink, fontWeight = FontWeight.Bold, fontSize = display.barTextSp.sp, maxLines = 1)
+            Text(
+                statusLabel,
+                color = colors.muted,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
         tabs.forEach { Tab(it, colors, display) }
     }
 }
@@ -262,7 +400,14 @@ private fun Tab(
  */
 internal fun touchHint(hint: String): String {
     val touch = Regex("(?i)\\b(tap|swipe|drag|touch)").containsMatchIn(hint)
-    return if (touch) hint else TOUCH_HINT
+    val keyboard = Regex("(?i)\\b(arrows?|trackpad|keyboard|keys?|enter|space|shift|esc|alt|ctrl)\\b").containsMatchIn(hint)
+    return if (touch && !keyboard) hint else TOUCH_HINT
 }
 
-internal const val TOUCH_HINT = "Tap or swipe the board to play; the buttons are under it."
+internal const val TOUCH_HINT = "Use the board and on-screen buttons to play."
+
+/** Remove legacy key-hint clauses without losing live game statistics. */
+internal fun touchStatus(status: String): String =
+    status.split(" · ").filterNot {
+        Regex("(?i)\\b(?:space|enter|arrows?|trackpad|keyboard|up/down|left/right)\\b|^[A-Z] (?:plays|starts|changes|resumes|undos|undoes|new|menu|retries)").containsMatchIn(it)
+    }.joinToString(" · ")

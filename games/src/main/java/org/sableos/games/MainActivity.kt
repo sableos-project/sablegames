@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.remember
 import org.sableos.design.SableGlobalTheme
 
 /** The key host of the running game; screens install their handler in it. */
@@ -18,7 +19,7 @@ class MainActivity : ComponentActivity() {
     /** Key codes whose key-down was taken by the game, so their key-up is swallowed too. */
     private val consumedKeyCodes = mutableSetOf<Int>()
 
-    private val profile by lazy { DeviceProfile.current(resources.configuration) }
+    private val profile get() = DeviceProfile.current(resources.configuration)
     private val pacer = TrackpadPacer()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,8 +29,9 @@ class MainActivity : ComponentActivity() {
             SableGlobalTheme(window = window) {
                 CompositionLocalProvider(
                     LocalGameKeyHost provides keyHost,
-                    LocalDeviceProfile provides profile,
+                    LocalDeviceProfile provides remember { DeviceProfile.current(resources.configuration) },
                 ) {
+                    if (BuildConfig.SABLE_GAME != "cards") TouchGameOrientation(BuildConfig.SABLE_GAME)
                     when (BuildConfig.SABLE_GAME) {
                         "sudoku" -> {
                             GameShell(GameCatalog.sudoku) { SudokuScreen() }

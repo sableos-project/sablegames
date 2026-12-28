@@ -1,10 +1,14 @@
 package org.sableos.games
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -118,6 +122,7 @@ internal fun SnakeScreen() {
         statusLabel = t("score_best", best),
         status = runStatus(!game.alive, paused, game.score.toString()),
         hint = t("arrows_or_the_trackpad_turn"),
+        touchOnlyHint = "Swipe the board to turn the snake.",
         actions =
             listOf(
                 GameAction(tab = true, label = if (paused) t("resume") else t("pause"), key = "P", active = paused) {
@@ -125,7 +130,11 @@ internal fun SnakeScreen() {
                         !paused && game.alive
                 },
                 GameAction(tab = true, label = t("new_label"), key = "N", onClick = ::reset),
-            ),
+            ) + if (!LocalDeviceProfile.current.hasKeyboard && !game.alive) {
+                listOf(GameAction("Play again", "Space", active = true, onClick = ::reset))
+            } else {
+                emptyList()
+            },
     ) { side ->
         ArcadeBoard(
             side = side,
@@ -247,12 +256,35 @@ internal fun BlocksScreen() {
         true
     }
 
+    val touchFirst = !LocalDeviceProfile.current.hasKeyboard
     GameFrame(
         title = t("blocks"),
         subtitle = t("fit_the_falling_pieces_into"),
         statusLabel = "level ${game.level} · ${game.lines % 10}/10 rows · next ${ShapeNames[game.next]}",
         status = runStatus(game.over, paused, game.score.toString()),
         hint = t("left_right_move_up_turns"),
+        touchOnlyHint = "Drag to move; tap or Rotate to turn. Drop commits the piece.",
+        tallExtras = {
+            if (!LocalDeviceProfile.current.hasKeyboard) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    org.sableos.design.SableActionButton(
+                        text = "Rotate",
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        onClick = { if (!paused && !game.over) game = game.rotate() },
+                    )
+                    org.sableos.design.SableActionButton(
+                        text = "Soft drop",
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        onClick = { if (!paused && !game.over) game = game.fall(random) },
+                    )
+                    org.sableos.design.SableActionButton(
+                        text = "Drop",
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        onClick = { if (!paused && !game.over) game = game.drop(random) },
+                    )
+                }
+            }
+        },
         actions =
             listOf(
                 GameAction(tab = true, label = if (paused) t("resume") else t("pause"), key = "P", active = paused) {
@@ -277,7 +309,9 @@ internal fun BlocksScreen() {
                                 carried = 0f
                             },
                             onDragEnd = {
-                                if (drag.y > InputFeel.swipePx(this) && drag.y > abs(drag.x) * 2) game = game.drop(random)
+                                if (drag.y > InputFeel.swipePx(this) && drag.y > abs(drag.x) * 2) {
+                                    game = if (touchFirst) game.fall(random) else game.drop(random)
+                                }
                             },
                         ) { _, amount ->
                             drag += amount

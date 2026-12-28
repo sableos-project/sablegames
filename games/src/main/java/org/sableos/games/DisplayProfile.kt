@@ -31,6 +31,22 @@ internal data class DisplayProfile(
                 else -> SizeClass.Expanded
             }
 
+    /** Hardware controls and the window shape are independent. A touch window always gets controls. */
+    val controlsBesideBoard: Boolean
+        get() = false
+
+    /** Leave enough room for the board while fitting a usable control column. */
+    val touchControlWidthDp: Float
+        get() = 0f
+
+    /** On a short touch window the control panel scrolls independently of the game canvas. */
+    val touchControlMaxHeightDp: Float
+        get() = heightDp * 0.5f
+
+    /** Fit square boards to the measured play area without stretching or negative sizes. */
+    val touchBoardSideDp: Float
+        get() = minOf(widthDp, heightDp, TABLET_COLUMN_DP).coerceAtLeast(0f)
+
     /** The height of the bar over the board. */
     val barDp: Float get() = if (touchFirst) TOUCH_BAR_DP else KEYBOARD_BAR_DP
 
@@ -50,8 +66,8 @@ internal data class DisplayProfile(
     companion object {
         const val COMPACT_MAX_DP = 600f
         const val MEDIUM_MAX_DP = 840f
-        const val MIN_TOUCH_DP = 40f
-        const val TOUCH_BAR_DP = 44f
+        const val MIN_TOUCH_DP = 48f
+        const val TOUCH_BAR_DP = 56f
         const val KEYBOARD_BAR_DP = 22f
         const val KEYBOARD_TAB_DP = 18f
         const val TABLET_COLUMN_DP = 560f

@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.view.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.setValue
@@ -14,7 +15,7 @@ import androidx.compose.runtime.setValue
  * go through [TiltFilter]; [x] and [y] are the lean, and [onStep] gets each step.
  */
 class ConsoleTilt(
-    context: Context,
+    private val context: Context,
 ) : SensorEventListener {
     private val manager = context.getSystemService(SensorManager::class.java)
     private val sensor: Sensor? = manager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
@@ -28,6 +29,7 @@ class ConsoleTilt(
 
     var onStep: ((TiltStep) -> Unit)? = null
     private var listening = false
+    private var rotation = Surface.ROTATION_0
 
     /** A screen wants readings; kept while the app is in the background so [resume] can restart them. */
     private var wanted = false
@@ -67,7 +69,15 @@ class ConsoleTilt(
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        val step = filter.feed(event.values[0].toDouble(), event.values[1].toDouble())
+        val nextRotation = context.display?.rotation ?: Surface.ROTATION_0
+        val (ax, ay) = TiltAxes.screen(event.values[0].toDouble(), event.values[1].toDouble(), nextRotation)
+        if (nextRotation != rotation) {
+            rotation = nextRotation
+            filter.feed(ax, ay)
+            level()
+            return
+        }
+        val step = filter.feed(ax, ay)
         x = filter.x
         y = filter.y
         step?.let { onStep?.invoke(it) }

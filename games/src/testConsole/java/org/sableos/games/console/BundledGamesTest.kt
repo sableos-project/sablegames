@@ -322,6 +322,35 @@ class BundledGamesTest {
     }
 
     @Test
+    fun responsiveCamerasKeepTheRunAndUseTheRequestedAspect() {
+        for (id in listOf("tilt_racer", "sky_roll", "tilt_circuit", "ramp_rush")) {
+            val (_, game) = load(id)
+            if (id == "tilt_circuit") {
+                game.key("twisty")
+                game.key("space")
+            }
+            val tall = id == "tilt_racer" || id == "sky_roll"
+            val scoreBefore = game.score
+            game.resize(if (tall) 0.6 else 2.0)
+            assertTrue(id, game.frame().isNotEmpty())
+            assertTrue(id, if (tall) game.rows > game.cols else game.cols > game.rows)
+            assertEquals(scoreBefore, game.score)
+            repeat(60) { game.update(1.0 / 60); assertTrue(game.frame().isNotEmpty()) }
+            game.resize(1.0)
+            game.frame()
+            assertEquals(id, game.cols, game.rows)
+        }
+        val (_, maze) = load("ball_maze")
+        maze.resize(2.0)
+        maze.key("shape")
+        maze.key("feel")
+        maze.key("level")
+        maze.key("space")
+        assertEquals(maze.cols, maze.rows)
+        assertTrue(maze.status.contains("home"))
+    }
+
+    @Test
     fun motion2048SlidesAndScores() {
         val (_, g) = load("motion_2048")
         repeat(200) { g.tilt(TiltStep.entries[it % 4]) }

@@ -10,7 +10,7 @@ import android.view.KeyEvent
  * instead, in every game but Words, where every letter types. Numbers come from the character the key
  * produces, so the Alt digit layer and a number row both work; the plain digit-layer letters (W E R S
  * D F Z X C on the Q25, W E R S D F X C V on the Titan 2) also enter 1-9 in Sudoku, where no letter
- * has another meaning. There is no Ctrl on the Q25: Ctrl chords are left alone.
+ * has another meaning. Ctrl chords are left alone except for Sudoku candidate digits.
  */
 internal sealed interface GameCommand {
     data class Move(
@@ -20,6 +20,7 @@ internal sealed interface GameCommand {
 
     data class Digit(
         val value: Int,
+        val candidate: Boolean = false,
     ) : GameCommand
 
     /** Space or Enter: reveal (Minesweeper) or nothing special. */
@@ -73,6 +74,7 @@ internal data class GameKeyPress(
     val alt: Boolean = false,
     val ctrl: Boolean = false,
     val repeatCount: Int = 0,
+    val rightShift: Boolean = false,
 )
 
 internal enum class GameKind { Sudoku, Minesweeper, Game2048, Bricks, Snake, Blocks, Reversi, Solitaire, Mahjong, Words, Melons, GravelGears, Tartarus, GridRunner, Indian }
@@ -84,6 +86,10 @@ internal object GameKeymap {
         profile: DeviceProfile = DeviceProfile.Other,
         bound: BoundKeys? = null,
     ): GameCommand? {
+        if (game == GameKind.Sudoku && (press.rightShift || press.ctrl)) {
+            val digit = sudokuCandidateDigit(press, profile.letterDigits)
+            return if (digit != null && press.repeatCount == 0) GameCommand.Digit(digit, candidate = true) else null
+        }
         if (press.ctrl) return null
         move(press.keyCode)?.let { return it }
         if (bound != null && !press.alt) {
@@ -161,6 +167,16 @@ internal object GameKeymap {
             KeyEvent.KEYCODE_DPAD_LEFT -> GameCommand.Move(-1, 0)
             KeyEvent.KEYCODE_DPAD_RIGHT -> GameCommand.Move(1, 0)
             else -> null
+        }
+
+    private fun sudokuCandidateDigit(
+        press: GameKeyPress,
+        letterDigits: Map<Int, Int>,
+    ): Int? =
+        when (press.keyCode) {
+            in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_9 -> press.keyCode - KeyEvent.KEYCODE_0
+            in KeyEvent.KEYCODE_NUMPAD_1..KeyEvent.KEYCODE_NUMPAD_9 -> press.keyCode - KeyEvent.KEYCODE_NUMPAD_0
+            else -> press.char?.takeIf { it in '1'..'9' }?.digitToInt() ?: letterDigits[press.keyCode]
         }
 
     private fun sudoku(
@@ -368,5 +384,6 @@ internal fun KeyEvent.toGameKeyPress(): GameKeyPress {
         alt = isAltPressed,
         ctrl = isCtrlPressed,
         repeatCount = repeatCount,
+        rightShift = metaState and KeyEvent.META_SHIFT_RIGHT_ON != 0,
     )
 }

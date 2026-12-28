@@ -22,6 +22,8 @@ The games need Android 11 or later and ask for no permissions, except vibration 
 
 The digit keys in Sudoku are the letters with digits printed on them: W E R S D F Z X C for 1 to 9 on the Q25, and W E R S D F X C V on the Titan 2. On any keyboard, a typed digit also works, such as Alt plus the key that shows it. 0 (Alt+Q on the Titan 2) or Del erases.
 
+Sudoku: hold Right Shift or Ctrl with a digit (including the mapped digit-layer letter) to toggle a pencil mark in an empty cell. On touch phones, use the visible Notes OFF/ON toggle and tap a digit. Erase and Undo also work with candidates. A committed answer clears the notes in its cell.
+
 ### Your phone
 
 Each game reads which phone it runs on when it starts, and fits its keys to that phone. The screen needs nothing extra: the Q25's 720 x 720 and the Titan 2's 1440 x 1440 both get the square layout, with the board on the left and the controls beside it.
@@ -227,3 +229,7 @@ Sable Games Console plays games written as small Lua scripts, so new games can b
 
 Each game is a folder with two files: `game.toml`, which names it (`id`, `name`, `entry`, and optionally `shelf`, `input`, `best`, `summary` and `controls`), and one `.lua` script, and it may also hold PNG pictures the game draws (up to 32, each at most 512 by 512 pixels). Games run in a sandbox with Lua's basic, text, table and maths libraries only: they cannot read or write files, use the network, run other programs or see your data. A game stuck in a loop, a runaway text search or a game that eats memory is stopped with a message, without harming the phone, and one game cannot change another or read its saves. Adding a game only copies its `game.toml`, its script and its PNG pictures into the console; nothing is installed. To make your own, follow the [step-by-step tutorial](GAMES_CONSOLE_TUTORIAL.md), which builds a small game and lists what games can and can't do; the full list of what a script can call is in [GAMES_CONSOLE.md](GAMES_CONSOLE.md).
 
+
+### Gameplay display and aiming
+
+Active gameplay requests that the display stay awake; pausing or leaving the game restores normal timeout. In Bitter Melons the dotted aiming arc extends to the predicted first-contact marker; stage-edge and preview-limit labels distinguish other endpoints. The forecast is approximate, including the current obstacles and fan updrafts, not later bounces or abilities.
